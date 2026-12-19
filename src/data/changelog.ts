@@ -3,6 +3,15 @@ export interface Release { version: string; date: string; changes: string[] }
 
 export const CHANGELOG: Release[] = [
   {
+    version: '2.3',
+    date: '2026-12-20',
+    changes: [
+      '경로 탐험에서 추천 길, 빠른 길, 짧은 길, 무료 길을 골라 거리와 시간을 비교할 수 있어요.',
+      '장소 정보창에도 찻길 거리와 걸리는 시간이 나와요.',
+      '개인정보 처리방침에 보관 기간과 책임자, 맡기는 회사를 적었어요.',
+    ],
+  },
+  {
     version: '2.2',
     date: '2026-12-19',
     changes: [
