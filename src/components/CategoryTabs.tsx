@@ -172,7 +172,8 @@ const CategoryTabs = ({ activeCategories, onCategoryToggle, activePlaceCategorie
                                     // 전체 해제
                                     publicSubCategories.forEach(sub => onPublicSubCategoryToggle(sub));
                                   } else {
-                                    // 빠진 것만 추가
+                                    // 빠진 것만 추가 — 상위 분류(공공기관)도 함께 켜야 마커가 표시된다.
+                                    if (!activePlaceCategories.includes('public')) onPlaceCategoryToggle('public');
                                     publicSubCategories.forEach(sub => {
                                       if (!current.includes(sub)) onPublicSubCategoryToggle(sub);
                                     });

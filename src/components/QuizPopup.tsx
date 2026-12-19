@@ -26,8 +26,13 @@ const QuizPopup = ({ onClose, grade = 3 }: QuizPopupProps) => {
   const questionsRef = useRef<QuizQuestion[]>([]);
   const maxTime = 600; // 10분
 
+  // onClose 는 부모가 다시 그려질 때마다 새 함수가 되므로 ref 로 받는다.
+  // (의존성에 넣으면 정리 함수가 실행되어 진행 중인 타이머가 멈춘다)
+  const onCloseRef = useRef(onClose);
+  useEffect(() => { onCloseRef.current = onClose; }, [onClose]);
+
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onCloseRef.current(); };
     window.addEventListener('keydown', onKey);
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -38,7 +43,7 @@ const QuizPopup = ({ onClose, grade = 3 }: QuizPopupProps) => {
       if (timerRef.current) clearInterval(timerRef.current);
       if (trigger && document.contains(trigger)) setTimeout(() => trigger.focus({ preventScroll: true }), 0);
     };
-  }, [onClose]);
+  }, []);
 
   useEffect(() => { answersRef.current = answers; }, [answers]);
   useEffect(() => { questionsRef.current = questions; }, [questions]);
@@ -98,10 +103,12 @@ const QuizPopup = ({ onClose, grade = 3 }: QuizPopupProps) => {
   };
 
   const getGrade = () => {
-    // 정답 수 기준 등급 (시간은 정보로만 표시)
-    if (score >= 9) return { grade: 'S', color: '#FFD700', emoji: '🏆', label: `최고예요! ${regionLabel} 박사!` };
-    if (score >= 7) return { grade: 'A', color: '#4CAF50', emoji: '🎖️', label: `잘했어요! ${regionLabel} 탐험가!` };
-    if (score >= 5) return { grade: 'B', color: '#2196F3', emoji: '👍', label: '좋아요! 조금 더 공부해봐요!' };
+    // 정답 비율 기준 등급 (시간은 정보로만 표시). 문제가 10개보다 적게 등록되어 있어도 같은 기준을 쓴다.
+    const total = questions.length || 10;
+    const ratio = score / total;
+    if (ratio >= 0.9) return { grade: 'S', color: '#FFD700', emoji: '🏆', label: `최고예요! ${regionLabel} 박사!` };
+    if (ratio >= 0.7) return { grade: 'A', color: '#4CAF50', emoji: '🎖️', label: `잘했어요! ${regionLabel} 탐험가!` };
+    if (ratio >= 0.5) return { grade: 'B', color: '#2196F3', emoji: '👍', label: '좋아요! 조금 더 공부해봐요!' };
     return { grade: '재도전', color: '#F59E0B', emoji: '💪', label: '다시 도전해봐요!' };
   };
 
@@ -125,7 +132,7 @@ const QuizPopup = ({ onClose, grade = 3 }: QuizPopupProps) => {
             </div>
             <div className="space-y-3 text-sm text-muted-foreground">
               <p>{quizIntro}</p>
-              <p>📝 총 20문제 중 <strong className="text-foreground">랜덤 10문제</strong> 출제 (OX + 선다형)</p>
+              <p>📝 등록된 문제 중 <strong className="text-foreground">랜덤 10문제</strong> 출제 (OX + 선다형)</p>
               <p>⏱️ 제한시간 <strong className="text-foreground">10분</strong></p>
               <div className="p-3 rounded-lg bg-muted/50 space-y-1">
                 <p className="font-semibold text-foreground">등급 기준 (정답 수)</p>

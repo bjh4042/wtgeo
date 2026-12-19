@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useCallback, useMemo } from 'react';
+import { escapeHtml } from '@/lib/safeHtml';
 import { Place, PlaceCategory, categoryLabels, categoryColors, categoryIcons, publicSubCategoryLabels, PublicSubCategory } from '@/data/places';
 import { MapContent, ContentCategory, contentCategoryLabels, contentCategoryColors, contentCategoryIcons } from '@/data/content';
 import { School } from '@/data/schools';
@@ -186,7 +187,7 @@ const AdminMapEditor = ({ onClose }: AdminMapEditorProps) => {
         transition:all 0.2s ease;
         border:${isSelected ? '2px solid white' : 'none'};
         z-index:${isSelected ? '100' : '1'};
-      ">${icon} ${place.name}</div>`;
+      ">${icon} ${escapeHtml(place.name)}</div>`;
 
       const overlay = new window.kakao.maps.CustomOverlay({
         position, content: el, yAnchor: 1.3,
@@ -227,7 +228,7 @@ const AdminMapEditor = ({ onClose }: AdminMapEditorProps) => {
           transition:all 0.2s ease;
           border:${isSelected ? '2px solid white' : 'none'};
           z-index:${isSelected ? '100' : '1'};
-        ">🏫 ${school.name}</div>`;
+        ">🏫 ${escapeHtml(school.name)}</div>`;
 
         const overlay = new window.kakao.maps.CustomOverlay({
           position, content: el, yAnchor: 1.3,
@@ -269,7 +270,7 @@ const AdminMapEditor = ({ onClose }: AdminMapEditorProps) => {
           transition:all 0.2s ease;
           border:${isSelected ? '2px solid white' : 'none'};
           z-index:${isSelected ? '100' : '1'};
-        ">${item.icon || catIcon} ${item.name}</div>`;
+        ">${escapeHtml(item.icon || catIcon)} ${escapeHtml(item.name)}</div>`;
 
         const overlay = new window.kakao.maps.CustomOverlay({
           position, content: el, yAnchor: 1.3,
@@ -495,6 +496,38 @@ const AdminMapEditor = ({ onClose }: AdminMapEditorProps) => {
     }
   }, []);
 
+  // 취소: 저장하지 않은 입력을 버리고 저장된 값으로 되돌린다. (새로 추가하던 항목은 선택을 해제한다)
+  const cancelEdit = useCallback(() => {
+    setIsEditing(false);
+    if (selectedPlace) {
+      const saved = getMergedPlaces().find(p => p.id === selectedPlace.id);
+      setSelectedPlace(saved ? {
+        id: saved.id, name: saved.name, description: saved.description,
+        address: saved.address, lat: saved.lat, lng: saved.lng,
+        category: saved.category, subCategory: saved.subCategory,
+        imageUrl: saved.imageUrl, origin: saved.origin,
+        referenceUrl: saved.referenceUrl, youtubeUrl: saved.youtubeUrl, grade: saved.grade,
+      } : null);
+    }
+    if (selectedSchool) {
+      const saved = getMergedSchools()[selectedSchool.index];
+      setSelectedSchool(saved ? {
+        index: selectedSchool.index, name: saved.name, address: saved.address,
+        lat: saved.lat, lng: saved.lng, phone: saved.phone,
+        district: saved.district, website: saved.website,
+      } : null);
+    }
+    if (selectedContentItem) {
+      const saved = getMergedContent().find(c => c.id === selectedContentItem.id);
+      setSelectedContentItem(saved ? {
+        id: saved.id, name: saved.name, contentType: saved.contentType,
+        description: saved.description, lat: saved.lat, lng: saved.lng,
+        icon: saved.icon, imageUrl: saved.imageUrl, oldImageUrl: saved.oldImageUrl,
+        oldImageCaption: saved.oldImageCaption, source: saved.source,
+        grade: saved.grade, referenceUrl: saved.referenceUrl, youtubeUrl: saved.youtubeUrl,
+      } : null);
+    }
+  }, [selectedPlace, selectedSchool, selectedContentItem]);
 
   useEffect(() => {
     const handler = () => setRenderKey(n => n + 1);
@@ -752,8 +785,8 @@ const AdminMapEditor = ({ onClose }: AdminMapEditorProps) => {
                     {detailsExpanded && (
                       <>
                         {selectedPlace.origin && <div><p className="text-[10px] font-semibold text-muted-foreground">유래</p><p className="text-xs text-foreground leading-relaxed">{selectedPlace.origin}</p></div>}
-                        {selectedPlace.referenceUrl && <div><p className="text-[10px] font-semibold text-muted-foreground">참고 링크</p><a href={selectedPlace.referenceUrl} target="_blank" rel="noreferrer" className="text-xs text-primary hover:underline break-all">{selectedPlace.referenceUrl}</a></div>}
-                        {selectedPlace.youtubeUrl && <div><p className="text-[10px] font-semibold text-muted-foreground">유튜브</p><a href={selectedPlace.youtubeUrl} target="_blank" rel="noreferrer" className="text-xs text-primary hover:underline break-all">{selectedPlace.youtubeUrl}</a></div>}
+                        {selectedPlace.referenceUrl && <div><p className="text-[10px] font-semibold text-muted-foreground">참고 링크</p><a href={safeUrl(selectedPlace.referenceUrl)} target="_blank" rel="noreferrer" className="text-xs text-primary hover:underline break-all">{selectedPlace.referenceUrl}</a></div>}
+                        {selectedPlace.youtubeUrl && <div><p className="text-[10px] font-semibold text-muted-foreground">유튜브</p><a href={safeUrl(selectedPlace.youtubeUrl)} target="_blank" rel="noreferrer" className="text-xs text-primary hover:underline break-all">{selectedPlace.youtubeUrl}</a></div>}
                         {selectedPlace.imageUrl && <img src={selectedPlace.imageUrl} alt="" className="w-full h-24 object-cover rounded-lg" />}
                         <div><p className="text-[10px] font-semibold text-muted-foreground">학년</p><p className="text-xs text-foreground">{selectedPlace.grade === 'all' ? '전체' : `${selectedPlace.grade}학년`}</p></div>
                         <div><p className="text-[10px] font-semibold text-muted-foreground">ID</p><p className="text-[10px] text-muted-foreground font-mono">{selectedPlace.id}</p></div>
@@ -814,7 +847,7 @@ const AdminMapEditor = ({ onClose }: AdminMapEditorProps) => {
                         className="flex-1 flex items-center justify-center gap-1 px-3 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-bold cursor-pointer hover:opacity-90 disabled:opacity-50">
                         <Save size={12} /> 저장
                       </button>
-                      <button onClick={() => setIsEditing(false)}
+                      <button onClick={cancelEdit}
                         className="px-3 py-2 rounded-lg bg-muted text-muted-foreground text-xs font-bold cursor-pointer hover:bg-muted/80">취소</button>
                     </div>
                   </>
@@ -832,7 +865,7 @@ const AdminMapEditor = ({ onClose }: AdminMapEditorProps) => {
                       <div><p className="text-[10px] font-semibold text-muted-foreground">경도</p><p className="text-xs text-foreground font-mono">{selectedSchool.lng}</p></div>
                     </div>
                     {selectedSchool.phone && <div><p className="text-[10px] font-semibold text-muted-foreground">전화</p><p className="text-xs text-foreground">{selectedSchool.phone}</p></div>}
-                    {selectedSchool.website && <div><p className="text-[10px] font-semibold text-muted-foreground">웹사이트</p><a href={selectedSchool.website} target="_blank" rel="noreferrer" className="text-xs text-primary hover:underline break-all">{selectedSchool.website}</a></div>}
+                    {selectedSchool.website && <div><p className="text-[10px] font-semibold text-muted-foreground">웹사이트</p><a href={safeUrl(selectedSchool.website)} target="_blank" rel="noreferrer" className="text-xs text-primary hover:underline break-all">{selectedSchool.website}</a></div>}
                   </>
                 ) : (
                   <>
@@ -850,7 +883,7 @@ const AdminMapEditor = ({ onClose }: AdminMapEditorProps) => {
                         className="flex-1 flex items-center justify-center gap-1 px-3 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-bold cursor-pointer hover:opacity-90 disabled:opacity-50">
                         <Save size={12} /> 저장
                       </button>
-                      <button onClick={() => setIsEditing(false)}
+                      <button onClick={cancelEdit}
                         className="px-3 py-2 rounded-lg bg-muted text-muted-foreground text-xs font-bold cursor-pointer hover:bg-muted/80">취소</button>
                     </div>
                   </>
@@ -879,8 +912,8 @@ const AdminMapEditor = ({ onClose }: AdminMapEditorProps) => {
                     {detailsExpanded && (
                       <>
                         {selectedContentItem.source && <div><p className="text-[10px] font-semibold text-muted-foreground">출처</p><p className="text-xs text-foreground">{selectedContentItem.source}</p></div>}
-                        {selectedContentItem.referenceUrl && <div><p className="text-[10px] font-semibold text-muted-foreground">참고 링크</p><a href={selectedContentItem.referenceUrl} target="_blank" rel="noreferrer" className="text-xs text-primary hover:underline break-all">{selectedContentItem.referenceUrl}</a></div>}
-                        {selectedContentItem.youtubeUrl && <div><p className="text-[10px] font-semibold text-muted-foreground">유튜브</p><a href={selectedContentItem.youtubeUrl} target="_blank" rel="noreferrer" className="text-xs text-primary hover:underline break-all">{selectedContentItem.youtubeUrl}</a></div>}
+                        {selectedContentItem.referenceUrl && <div><p className="text-[10px] font-semibold text-muted-foreground">참고 링크</p><a href={safeUrl(selectedContentItem.referenceUrl)} target="_blank" rel="noreferrer" className="text-xs text-primary hover:underline break-all">{selectedContentItem.referenceUrl}</a></div>}
+                        {selectedContentItem.youtubeUrl && <div><p className="text-[10px] font-semibold text-muted-foreground">유튜브</p><a href={safeUrl(selectedContentItem.youtubeUrl)} target="_blank" rel="noreferrer" className="text-xs text-primary hover:underline break-all">{selectedContentItem.youtubeUrl}</a></div>}
                         {selectedContentItem.imageUrl && <img src={selectedContentItem.imageUrl} alt="" className="w-full h-24 object-cover rounded-lg" />}
                         {selectedContentItem.contentType === 'pastpresent' && selectedContentItem.oldImageUrl && <div><p className="text-[10px] font-semibold text-muted-foreground">옛날 사진</p><img src={selectedContentItem.oldImageUrl} alt={selectedContentItem.oldImageCaption || ''} className="w-full h-24 object-cover rounded-lg" />{selectedContentItem.oldImageCaption && <p className="text-[10px] text-muted-foreground mt-1">{selectedContentItem.oldImageCaption}</p>}</div>}
                         <div><p className="text-[10px] font-semibold text-muted-foreground">학년</p><p className="text-xs text-foreground">{selectedContentItem.grade === 'all' ? '전체' : `${selectedContentItem.grade}학년`}</p></div>
@@ -943,7 +976,7 @@ const AdminMapEditor = ({ onClose }: AdminMapEditorProps) => {
                         className="flex-1 flex items-center justify-center gap-1 px-3 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-bold cursor-pointer hover:opacity-90 disabled:opacity-50">
                         <Save size={12} /> 저장
                       </button>
-                      <button onClick={() => setIsEditing(false)}
+                      <button onClick={cancelEdit}
                         className="px-3 py-2 rounded-lg bg-muted text-muted-foreground text-xs font-bold cursor-pointer hover:bg-muted/80">취소</button>
                     </div>
                   </>

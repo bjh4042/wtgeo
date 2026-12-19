@@ -1,4 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
+import { escapeHtml } from '@/lib/safeHtml';
+import { safeUrl } from '@/lib/adminValidation';
 import { getGyeongnamCities, loadGyeongnamEditsFromCloud, loadDetailedBoundaries, isGyeongnamEditsLoaded, GyeongnamCity, GYEONGNAM_UPDATED_EVENT } from '@/data/gyeongnam';
 import { X, MapPin, Users, Ruler, Star, ExternalLink, ArrowLeft, ZoomIn, Trees, Factory, PartyPopper } from 'lucide-react';
 
@@ -82,7 +84,7 @@ const GyeongnamExplorer = ({ onClose }: GyeongnamExplorerProps) => {
       // Add city name label for province view
       if (isProvince) {
         const labelContent = document.createElement('div');
-        labelContent.innerHTML = `<div style="background:${color};color:white;padding:2px 6px;border-radius:10px;font-size:10px;font-weight:bold;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,0.3);">${city.mascotEmoji} ${city.name}</div>`;
+        labelContent.innerHTML = `<div style="background:${color};color:white;padding:2px 6px;border-radius:10px;font-size:10px;font-weight:bold;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,0.3);">${escapeHtml(city.mascotEmoji)} ${escapeHtml(city.name)}</div>`;
         const labelOverlay = new window.kakao.maps.CustomOverlay({
           position: new window.kakao.maps.LatLng(city.lat, city.lng),
           content: labelContent,
@@ -95,7 +97,7 @@ const GyeongnamExplorer = ({ onClose }: GyeongnamExplorerProps) => {
     // City center marker
     const marker = new window.kakao.maps.Marker({ position: center, map });
     const info = new window.kakao.maps.InfoWindow({
-      content: `<div style="padding:6px 10px;font-size:12px;font-weight:bold;white-space:nowrap;">${currentCity.mascotEmoji} ${currentCity.name}</div>`,
+      content: `<div style="padding:6px 10px;font-size:12px;font-weight:bold;white-space:nowrap;">${escapeHtml(currentCity.mascotEmoji)} ${escapeHtml(currentCity.name)}</div>`,
     });
     info.open(map, marker);
 
@@ -144,7 +146,7 @@ const GyeongnamExplorer = ({ onClose }: GyeongnamExplorerProps) => {
                           const img = e.currentTarget;
                           const parent = img.parentElement;
                           if (parent) {
-                            parent.innerHTML = `<span class="text-6xl md:text-7xl" aria-hidden="true">${city.mascotEmoji}</span>`;
+                            parent.innerHTML = `<span class="text-6xl md:text-7xl" aria-hidden="true">${escapeHtml(city.mascotEmoji)}</span>`;
                           }
                         }}
                       />
@@ -179,7 +181,7 @@ const GyeongnamExplorer = ({ onClose }: GyeongnamExplorerProps) => {
                       onError={(e) => {
                         const img = e.currentTarget;
                         const parent = img.parentElement;
-                        if (parent) parent.innerHTML = `<span class="text-4xl md:text-5xl">${selectedCity.mascotEmoji}</span>`;
+                        if (parent) parent.innerHTML = `<span class="text-4xl md:text-5xl">${escapeHtml(selectedCity.mascotEmoji)}</span>`;
                       }}
                     />
                     <span className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors flex items-center justify-center opacity-0 group-hover:opacity-100">
@@ -193,10 +195,12 @@ const GyeongnamExplorer = ({ onClose }: GyeongnamExplorerProps) => {
                   <h3 className="text-lg md:text-xl font-bold text-foreground">{selectedCity.name}</h3>
                   <p className="text-xs md:text-sm text-muted-foreground">{selectedCity.nameHanja}</p>
                 </div>
-                <a href={selectedCity.officialSite} target="_blank" rel="noopener noreferrer"
-                  className="flex items-center gap-1 px-2 py-1 text-xs rounded-lg bg-primary/10 text-primary hover:bg-primary/20 transition-colors">
-                  <ExternalLink size={12} /> 공식 사이트
-                </a>
+                {safeUrl(selectedCity.officialSite) && (
+                  <a href={safeUrl(selectedCity.officialSite)} target="_blank" rel="noopener noreferrer"
+                    className="flex items-center gap-1 px-2 py-1 text-xs rounded-lg bg-primary/10 text-primary hover:bg-primary/20 transition-colors">
+                    <ExternalLink size={12} /> 공식 사이트
+                  </a>
+                )}
               </div>
 
               {/* Stats */}
@@ -228,7 +232,7 @@ const GyeongnamExplorer = ({ onClose }: GyeongnamExplorerProps) => {
                         onError={(e) => {
                           const img = e.currentTarget;
                           const parent = img.parentElement;
-                          if (parent) parent.innerHTML = `<span class="text-5xl md:text-6xl mb-0.5">${selectedCity.mascotEmoji}</span>`;
+                          if (parent) parent.innerHTML = `<span class="text-5xl md:text-6xl mb-0.5">${escapeHtml(selectedCity.mascotEmoji)}</span>`;
                         }}
                       />
                       <span className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors flex items-center justify-center opacity-0 group-hover:opacity-100">

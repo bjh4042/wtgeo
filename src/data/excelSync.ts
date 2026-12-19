@@ -37,19 +37,84 @@ const gradeMap: Record<string, 3 | 4 | 'all'> = {
   '3': 3, '4': 4, 'all': 'all', '전체': 'all', '공통': 'all',
 };
 
+/** "3학년", "4 학년", "전체" 등을 학년 값으로 바꾼다. 알 수 없으면 'all'. */
+function parseGrade(value: string | undefined): 3 | 4 | 'all' {
+  const v = (value || '').replace(/\s/g, '').replace(/학년$/, '').toLowerCase();
+  return gradeMap[v] || 'all';
+}
+
+/** 라벨("관광"), 긴 라벨("관광 명소"), 내부 값("tourism") 모두 허용한다. */
+function lookupLabel<T extends string>(value: string | undefined, labelMap: Record<string, T>): T | undefined {
+  const v = (value || '').trim();
+  if (!v) return undefined;
+  if (labelMap[v]) return labelMap[v];
+  const values = Object.values(labelMap);
+  const asId = values.find(id => id === v.toLowerCase());
+  if (asId) return asId;
+  const compact = v.replace(/\s/g, '');
+  // 가장 긴 라벨부터 비교해 "지명유래"가 "지명"보다 먼저 맞도록 한다.
+  const labels = Object.keys(labelMap).sort((a, b) => b.length - a.length);
+  const hit = labels.find(label => compact.includes(label.replace(/\s/g, '')));
+  return hit ? labelMap[hit] : undefined;
+}
+
+/** "1,005,300" 같은 천 단위 구분 기호를 허용하는 숫자 파싱 */
+function parseNumber(value: string | undefined): number {
+  return parseFloat(String(value ?? '').replace(/,/g, '').trim());
+}
+
+function isValidCoord(lat: number, lng: number): boolean {
+  return Number.isFinite(lat) && Number.isFinite(lng) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180;
+}
+
 // ─── 공통 헤더 매핑 ───
+// 1) 완전히 같은 별칭을 먼저 맞추고, 2) 남은 열은 "가장 긴" 포함 별칭으로 맞춘다.
+//    ("세부분류"가 "분류"로, "이름유래"가 "이름"으로 잘못 인식되는 것을 막는다.)
+// 한 항목(key)에는 한 열만 연결한다.
 function mapHeaders(headers: string[], aliases: Record<string, string>): Record<number, string> {
   const map: Record<number, string> = {};
-  headers.forEach((h, i) => {
-    const normalized = h.trim().toLowerCase().replace(/\s/g, '');
-    for (const [alias, key] of Object.entries(aliases)) {
-      if (normalized === alias.toLowerCase() || normalized.includes(alias.toLowerCase())) {
-        map[i] = key;
-        break;
-      }
+  const usedKeys = new Set<string>();
+  const normalizedHeaders = headers.map(h => String(h ?? '').trim().toLowerCase().replace(/\s/g, ''));
+  const aliasEntries = Object.entries(aliases).map(([alias, key]) => [alias.toLowerCase().replace(/\s/g, ''), key] as const);
+
+  normalizedHeaders.forEach((normalized, i) => {
+    const exact = aliasEntries.find(([alias]) => alias === normalized);
+    if (exact && !usedKeys.has(exact[1])) {
+      map[i] = exact[1];
+      usedKeys.add(exact[1]);
+    }
+  });
+
+  const byLength = [...aliasEntries].sort((a, b) => b[0].length - a[0].length);
+  normalizedHeaders.forEach((normalized, i) => {
+    if (map[i] || !normalized) return;
+    const partial = byLength.find(([alias, key]) => !usedKeys.has(key) && normalized.includes(alias));
+    if (partial) {
+      map[i] = partial[1];
+      usedKeys.add(partial[1]);
     }
   });
   return map;
+}
+
+/** 엑셀 파싱 결과 — skipped 는 필수 값이 없거나 좌표가 잘못되어 제외한 행 수 */
+export interface ParsedExcel<T> {
+  items: T[];
+  skipped: number;
+}
+
+/** 값이 채워져 있고 기존과 다른 항목만 골라낸다. (빈 칸은 "변경 없음"으로 본다) */
+function pickChanges<T extends object>(next: T, prev: T, fields: readonly (keyof T)[]): Partial<T> {
+  const out: Partial<T> = {};
+  for (const f of fields) {
+    const v = next[f];
+    if (v === undefined || v === null || (v as unknown) === '') continue;
+    const a = typeof v === 'string' ? v.trim() : v;
+    const p = prev[f];
+    const b = typeof p === 'string' ? p.trim() : p;
+    if (a !== b) out[f] = v;
+  }
+  return out;
 }
 
 function readRows(buffer: ArrayBuffer): any[][] {
@@ -84,11 +149,12 @@ export interface ExcelUploadResult {
 /**
  * Excel → Place[] 파싱 (이름 기반 중복 체크용 ID 생성)
  */
-export function parseExcelToPlaces(buffer: ArrayBuffer): Place[] {
+export function parseExcelToPlaces(buffer: ArrayBuffer): ParsedExcel<Place> {
   const rows = readRows(buffer);
-  if (rows.length < 2) return [];
+  if (rows.length < 2) return { items: [], skipped: 0 };
   const headerMap = mapHeaders(rows[0].map(String), placeHeaderAliases);
   const places: Place[] = [];
+  let skipped = 0;
 
   for (let i = 1; i < rows.length; i++) {
     const row = rows[i];
@@ -97,15 +163,16 @@ export function parseExcelToPlaces(buffer: ArrayBuffer): Place[] {
     Object.entries(headerMap).forEach(([idx, key]) => {
       data[key] = row[Number(idx)] != null ? String(row[Number(idx)]).trim() : '';
     });
+    if (Object.values(data).every(v => !v)) continue; // 완전히 빈 행
 
     const name = data.name;
-    const lat = parseFloat(data.lat || '');
-    const lng = parseFloat(data.lng || '');
-    if (!name || isNaN(lat) || isNaN(lng)) continue;
+    const lat = parseNumber(data.lat);
+    const lng = parseNumber(data.lng);
+    if (!name || !isValidCoord(lat, lng)) { skipped++; continue; }
 
-    const category = categoryMap[data.category || ''] || 'tourism';
-    const subCategory = data.subCategory ? (subCategoryMap[data.subCategory] || undefined) : undefined;
-    const grade = gradeMap[data.grade || 'all'] || 'all';
+    const category = lookupLabel(data.category, categoryMap) || 'tourism';
+    const subCategory = lookupLabel(data.subCategory, subCategoryMap);
+    const grade = parseGrade(data.grade);
     const city = data.city || '';
     const id = `excel-${city}-${name}`.replace(/\s/g, '-').toLowerCase();
 
@@ -120,31 +187,43 @@ export function parseExcelToPlaces(buffer: ArrayBuffer): Place[] {
       youtubeUrl: data.youtubeUrl || undefined,
     });
   }
-  return places;
+  return { items: places, skipped };
+}
+
+const PLACE_EXCEL_FIELDS = ['name', 'category', 'subCategory', 'description', 'address', 'lat', 'lng', 'grade', 'referenceUrl', 'imageUrl', 'youtubeUrl'] as const;
+
+export interface ExcelChange<T> {
+  /** 저장할 전체 값 (기존 항목이면 기존 값 위에 엑셀 값을 덮어쓴 결과) */
+  item: T;
+  /** 기존 항목에서 실제로 달라진 값만. 새 항목이면 undefined */
+  changes?: Partial<T>;
 }
 
 /**
- * 중복 체크: 이름이 같은 기존 장소는 덮어쓰기, 새 장소만 추가
+ * 중복 체크: 이름이 같은 기존 장소는 달라진 값만 수정, 새 장소만 추가.
+ * 내용이 같은 행은 저장 대상에서 빼서(unchanged) 불필요한 저장을 하지 않는다.
  */
-export function deduplicatePlaces(newPlaces: Place[], existingPlaces: Place[]): { toSave: Place[]; added: number; updated: number } {
+export function deduplicatePlaces(newPlaces: Place[], existingPlaces: Place[]): { toSave: ExcelChange<Place>[]; added: number; updated: number; unchanged: number } {
   const existingByName = new Map<string, Place>();
-  existingPlaces.forEach(p => existingByName.set(p.name, p));
+  existingPlaces.forEach(p => { if (!existingByName.has(p.name)) existingByName.set(p.name, p); });
 
-  let added = 0, updated = 0;
-  const toSave: Place[] = [];
+  let added = 0, updated = 0, unchanged = 0;
+  const toSave: ExcelChange<Place>[] = [];
 
   for (const np of newPlaces) {
     const existing = existingByName.get(np.name);
     if (existing) {
-      // 기존 ID 유지하면서 데이터 덮어쓰기
-      toSave.push({ ...np, id: existing.id });
+      const changes = pickChanges(np, { ...existing, grade: existing.grade ?? 'all' }, PLACE_EXCEL_FIELDS);
+      if (Object.keys(changes).length === 0) { unchanged++; continue; }
+      // 기존 ID와 엑셀에 없는 값(유래 등)은 유지
+      toSave.push({ item: { ...existing, ...changes, id: existing.id }, changes });
       updated++;
     } else {
-      toSave.push(np);
+      toSave.push({ item: np });
       added++;
     }
   }
-  return { toSave, added, updated };
+  return { toSave, added, updated, unchanged };
 }
 
 /** Place[] → Excel 다운로드 */
@@ -178,11 +257,12 @@ const contentHeaderAliases: Record<string, string> = {
 };
 
 /** Excel → MapContent[] 파싱 */
-export function parseExcelToContent(buffer: ArrayBuffer): MapContent[] {
+export function parseExcelToContent(buffer: ArrayBuffer): ParsedExcel<MapContent> {
   const rows = readRows(buffer);
-  if (rows.length < 2) return [];
+  if (rows.length < 2) return { items: [], skipped: 0 };
   const headerMap = mapHeaders(rows[0].map(String), contentHeaderAliases);
   const contents: MapContent[] = [];
+  let skipped = 0;
 
   for (let i = 1; i < rows.length; i++) {
     const row = rows[i];
@@ -191,14 +271,15 @@ export function parseExcelToContent(buffer: ArrayBuffer): MapContent[] {
     Object.entries(headerMap).forEach(([idx, key]) => {
       data[key] = row[Number(idx)] != null ? String(row[Number(idx)]).trim() : '';
     });
+    if (Object.values(data).every(v => !v)) continue; // 완전히 빈 행
 
     const name = data.name;
-    const lat = parseFloat(data.lat || '');
-    const lng = parseFloat(data.lng || '');
-    if (!name || isNaN(lat) || isNaN(lng)) continue;
+    const lat = parseNumber(data.lat);
+    const lng = parseNumber(data.lng);
+    if (!name || !isValidCoord(lat, lng)) { skipped++; continue; }
 
-    const contentType = contentCategoryMap[data.contentType || ''] || 'story';
-    const grade = gradeMap[data.grade || 'all'] || 'all';
+    const contentType = lookupLabel(data.contentType, contentCategoryMap) || 'story';
+    const grade = parseGrade(data.grade);
     const id = `excel-content-${name}`.replace(/\s/g, '-').toLowerCase();
 
     contents.push({
@@ -212,28 +293,32 @@ export function parseExcelToContent(buffer: ArrayBuffer): MapContent[] {
       youtubeUrl: data.youtubeUrl || undefined,
     });
   }
-  return contents;
+  return { items: contents, skipped };
 }
 
-/** 콘텐츠 중복 체크 */
-export function deduplicateContent(newContent: MapContent[], existingContent: MapContent[]): { toSave: MapContent[]; added: number; updated: number } {
-  const existingByName = new Map<string, MapContent>();
-  existingContent.forEach(c => existingByName.set(c.name, c));
+const CONTENT_EXCEL_FIELDS = ['name', 'contentType', 'description', 'lat', 'lng', 'grade', 'icon', 'imageUrl', 'source', 'referenceUrl', 'youtubeUrl'] as const;
 
-  let added = 0, updated = 0;
-  const toSave: MapContent[] = [];
+/** 콘텐츠 중복 체크 — 이름이 같으면 달라진 값만 수정 */
+export function deduplicateContent(newContent: MapContent[], existingContent: MapContent[]): { toSave: ExcelChange<MapContent>[]; added: number; updated: number; unchanged: number } {
+  const existingByName = new Map<string, MapContent>();
+  existingContent.forEach(c => { if (!existingByName.has(c.name)) existingByName.set(c.name, c); });
+
+  let added = 0, updated = 0, unchanged = 0;
+  const toSave: ExcelChange<MapContent>[] = [];
 
   for (const nc of newContent) {
     const existing = existingByName.get(nc.name);
     if (existing) {
-      toSave.push({ ...nc, id: existing.id });
+      const changes = pickChanges(nc, { ...existing, grade: existing.grade ?? 'all', icon: existing.icon || '📍' }, CONTENT_EXCEL_FIELDS);
+      if (Object.keys(changes).length === 0) { unchanged++; continue; }
+      toSave.push({ item: { ...existing, ...changes, id: existing.id }, changes });
       updated++;
     } else {
-      toSave.push(nc);
+      toSave.push({ item: nc });
       added++;
     }
   }
-  return { toSave, added, updated };
+  return { toSave, added, updated, unchanged };
 }
 
 /** MapContent[] → Excel 다운로드 */
@@ -289,16 +374,25 @@ export function parseExcelToGyeongnam(buffer: ArrayBuffer): Partial<GyeongnamCit
 
     const city: Partial<GyeongnamCity> & { name: string } = { name };
     if (data.nameHanja) city.nameHanja = data.nameHanja;
-    if (data.population) city.population = parseInt(data.population) || 0;
-    if (data.area) city.area = parseFloat(data.area) || 0;
+    if (data.population) {
+      const population = Math.round(parseNumber(data.population));
+      if (Number.isFinite(population) && population > 0) city.population = population;
+    }
+    if (data.area) {
+      const area = parseNumber(data.area);
+      if (Number.isFinite(area) && area > 0) city.area = area;
+    }
     if (data.mascot) city.mascot = data.mascot;
     if (data.mascotEmoji) city.mascotEmoji = data.mascotEmoji;
     if (data.mascotImageUrl) city.mascotImageUrl = data.mascotImageUrl;
     if (data.logoUrl) city.logoUrl = data.logoUrl;
     if (data.officialSite) city.officialSite = data.officialSite;
     if (data.nameOrigin) city.nameOrigin = data.nameOrigin;
-    if (data.lat) city.lat = parseFloat(data.lat);
-    if (data.lng) city.lng = parseFloat(data.lng);
+    if (data.lat && data.lng) {
+      const lat = parseNumber(data.lat);
+      const lng = parseNumber(data.lng);
+      if (isValidCoord(lat, lng)) { city.lat = lat; city.lng = lng; }
+    }
     if (data.highlights) city.highlights = data.highlights.split(',').map(s => s.trim()).filter(Boolean);
 
     cities.push(city);

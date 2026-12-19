@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line } from 'recharts';
-import { getVisitorCount, getTodayVisitorCount, getCloudHourlyStats, getCloudDailyStats } from '@/data/dataManager';
+import { getVisitorCount, getTodayVisitorCount, getCloudHourlyStats, getCloudDailyStats, getKstDateString } from '@/data/dataManager';
 import { Users, Clock, Calendar, TrendingUp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -8,12 +8,9 @@ import { Label } from '@/components/ui/label';
 
 type RangePreset = 'today' | '7d' | '30d' | 'custom';
 
-const todayISO = () => new Date().toISOString().slice(0, 10);
-const daysAgoISO = (n: number) => {
-  const d = new Date();
-  d.setDate(d.getDate() - n);
-  return d.toISOString().slice(0, 10);
-};
+// 방문 통계는 한국 시간 날짜로 저장되므로 화면도 한국 시간 기준으로 계산한다.
+const todayISO = () => getKstDateString();
+const daysAgoISO = (n: number) => getKstDateString(new Date(Date.now() - n * 24 * 60 * 60 * 1000));
 
 const VisitorDashboard = () => {
   const [preset, setPreset] = useState<RangePreset>('7d');

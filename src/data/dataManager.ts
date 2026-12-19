@@ -11,6 +11,15 @@ export const SCHOOLS_UPDATED_EVENT = 'geoje-schools-updated';
 export const PLACES_UPDATED_EVENT = 'geoje-places-updated';
 export const CONTENT_UPDATED_EVENT = 'geoje-content-updated';
 
+const allDefaultContent: MapContent[] = [...stories, ...placenames, ...heritages, ...pastPresent, ...natureContent];
+const defaultPlaceIds = new Set(defaultPlaces.map(p => p.id));
+const defaultContentIds = new Set(allDefaultContent.map(c => c.id));
+
+/** 앱에 기본으로 들어 있는 장소인지 (관리자가 추가한 장소가 아닌지) */
+export function isDefaultPlaceId(id: string): boolean { return defaultPlaceIds.has(id); }
+/** 앱에 기본으로 들어 있는 콘텐츠인지 */
+export function isDefaultContentId(id: string): boolean { return defaultContentIds.has(id); }
+
 // ─── In-memory caches ───
 let placeEditsCache: Record<string, Partial<Place>> = {};
 let customPlacesCache: Place[] = [];
@@ -21,6 +30,88 @@ let deletedPlaceIdsCache: string[] = [];
 let siteSettingsCache: Record<string, any> = {};
 
 let dataLoaded = false;
+
+// ─── 공통 도우미 ───
+type Grade = 3 | 4 | 'all';
+
+function toGrade(value: unknown, fallback: Grade): Grade {
+  if (value === 'all') return 'all';
+  const n = Number(value);
+  return n === 3 || n === 4 ? n : fallback;
+}
+
+/** localStorage 는 용량 초과·사생활 보호 모드에서 예외를 던질 수 있으므로 항상 감싼다. */
+function persistLocal(key: string, value: unknown): void {
+  try { localStorage.setItem(key, typeof value === 'string' ? value : JSON.stringify(value)); } catch { /* 저장 실패는 무시 (클라우드가 정본) */ }
+}
+function removeLocal(key: string): void {
+  try { localStorage.removeItem(key); } catch { /* 무시 */ }
+}
+function readLocal<T>(key: string): T | null {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : null;
+  } catch { return null; }
+}
+
+/** DB 값 → 수정 값. null 은 "수정 없음", 빈 문자열은 "비움으로 수정"을 뜻한다. */
+function readImage(value: unknown): string | undefined {
+  if (value == null) return undefined;
+  return value ? getAppImageUrl(String(value)) ?? '' : '';
+}
+
+/**
+ * 비울 수 있는 항목을 저장용 행에 넣는다.
+ * 수정 값에 해당 항목이 들어 있으면(값이 비어 있어도) 그대로 보낸다 → 관리자가 지운 값이 DB에도 반영된다.
+ */
+function setClearable(row: Record<string, unknown>, column: string, source: object, key: string): void {
+  if (key in source) row[column] = (source as Record<string, unknown>)[key] || '';
+}
+
+/** undefined·빈 문자열을 뺀 값만 남긴다. */
+function definedOnly<T extends object>(obj: T): Partial<T> {
+  const out: Partial<T> = {};
+  (Object.keys(obj) as (keyof T)[]).forEach(k => {
+    const v = obj[k];
+    if (v !== undefined && v !== null && (v as unknown) !== '') out[k] = v;
+  });
+  return out;
+}
+
+function toStringArray(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((id: unknown): id is string => typeof id === 'string') : [];
+}
+
+/**
+ * 공지 값 정리. 예전 버전은 문자열을 JSON 으로 한 번 더 감싸 저장했기 때문에
+ * 따옴표로 감싸진 값이 오면 풀어서 돌려준다.
+ */
+function normalizeNotice(value: unknown): string | null {
+  if (value == null) return null;
+  let s = typeof value === 'string' ? value : JSON.stringify(value);
+  for (let i = 0; i < 5 && s.length >= 2 && s.startsWith('"') && s.endsWith('"'); i++) {
+    try {
+      const parsed = JSON.parse(s);
+      if (typeof parsed !== 'string') break;
+      s = parsed;
+    } catch { break; }
+  }
+  s = s.trim();
+  return s || null;
+}
+
+/** 한국 시간 기준 날짜(YYYY-MM-DD). 방문자 통계는 DB에서 Asia/Seoul 기준으로 집계된다. */
+export function getKstDateString(date: Date = new Date()): string {
+  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(date);
+  const get = (type: string) => parts.find(p => p.type === type)?.value ?? '';
+  return `${get('year')}-${get('month')}-${get('day')}`;
+}
+
+function notifyAllUpdated(): void {
+  window.dispatchEvent(new Event(PLACES_UPDATED_EVENT));
+  window.dispatchEvent(new Event(CONTENT_UPDATED_EVENT));
+  window.dispatchEvent(new Event(SCHOOLS_UPDATED_EVENT));
+}
 
 // ─── Load all data from cloud ───
 export async function loadAllDataFromCloud(): Promise<void> {
@@ -34,8 +125,18 @@ export async function loadAllDataFromCloud(): Promise<void> {
       supabase.from('site_settings').select('*'),
     ]);
 
+    // supabase-js 는 실패해도 예외를 던지지 않고 error 를 돌려준다.
+    // 실패한 표만 이 기기에 남아 있는 값(관리자 기기)으로 대신한다.
+    const failed = (name: string, res: { error: unknown }) => {
+      if (!res.error) return false;
+      console.error(`Failed to load ${name} from cloud:`, res.error);
+      return true;
+    };
+
     // Place edits
-    if (peRes.data) {
+    if (failed('place_edits', peRes)) {
+      placeEditsCache = readLocal('geoje-place-edits') ?? placeEditsCache;
+    } else if (peRes.data) {
       const edits: Record<string, Partial<Place>> = {};
       peRes.data.forEach((row: any) => {
         const edit: any = {};
@@ -45,38 +146,44 @@ export async function loadAllDataFromCloud(): Promise<void> {
         if (row.lat != null) edit.lat = Number(row.lat);
         if (row.lng != null) edit.lng = Number(row.lng);
         if (row.category) edit.category = row.category;
-        if (row.image_url) edit.imageUrl = getAppImageUrl(row.image_url);
-        if (row.origin) edit.origin = row.origin;
-        if (row.reference_url) edit.referenceUrl = row.reference_url;
-        if (row.youtube_url) edit.youtubeUrl = row.youtube_url;
+        if (row.image_url != null) edit.imageUrl = readImage(row.image_url);
+        if (row.origin != null) edit.origin = row.origin;
+        if (row.reference_url != null) edit.referenceUrl = row.reference_url;
+        if (row.youtube_url != null) edit.youtubeUrl = row.youtube_url;
         if (row.sub_category) edit.subCategory = row.sub_category;
-        if (row.grade) edit.grade = row.grade === 'all' ? 'all' : Number(row.grade);
+        if (row.grade) edit.grade = toGrade(row.grade, 'all');
         edits[row.place_id] = edit;
       });
       placeEditsCache = edits;
     }
 
     // Custom places
-    if (cpRes.data) {
-      customPlacesCache = cpRes.data.map((row: any) => ({
-        id: row.place_id,
-        name: row.name,
-        description: row.description || '',
-        address: row.address || '',
-        lat: Number(row.lat),
-        lng: Number(row.lng),
-        category: row.category as PlaceCategory,
-        imageUrl: getAppImageUrl(row.image_url),
-        origin: row.origin || undefined,
-        referenceUrl: row.reference_url || undefined,
-        youtubeUrl: row.youtube_url || undefined,
-        subCategory: row.sub_category || undefined,
-        grade: row.grade === 'all' ? 'all' : Number(row.grade || 3),
-      })) as Place[];
+    if (failed('custom_places', cpRes)) {
+      customPlacesCache = readLocal('geoje-custom-places') ?? customPlacesCache;
+    } else if (cpRes.data) {
+      customPlacesCache = cpRes.data
+        .filter((row: any) => row.lat != null && row.lng != null && Number.isFinite(Number(row.lat)) && Number.isFinite(Number(row.lng)))
+        .map((row: any) => ({
+          id: row.place_id,
+          name: row.name,
+          description: row.description || '',
+          address: row.address || '',
+          lat: Number(row.lat),
+          lng: Number(row.lng),
+          category: row.category as PlaceCategory,
+          imageUrl: getAppImageUrl(row.image_url),
+          origin: row.origin || undefined,
+          referenceUrl: row.reference_url || undefined,
+          youtubeUrl: row.youtube_url || undefined,
+          subCategory: row.sub_category || undefined,
+          grade: toGrade(row.grade, 3),
+        })) as Place[];
     }
 
     // Content edits
-    if (ceRes.data) {
+    if (failed('content_edits', ceRes)) {
+      contentEditsCache = readLocal('geoje-content-edits') ?? contentEditsCache;
+    } else if (ceRes.data) {
       const edits: Record<string, Partial<MapContent>> = {};
       ceRes.data.forEach((row: any) => {
         const edit: any = {};
@@ -86,40 +193,46 @@ export async function loadAllDataFromCloud(): Promise<void> {
         if (row.lng != null) edit.lng = Number(row.lng);
         if (row.content_type) edit.contentType = row.content_type;
         if (row.icon) edit.icon = row.icon;
-        if (row.image_url) edit.imageUrl = getAppImageUrl(row.image_url);
-        if (row.old_image_url) edit.oldImageUrl = getAppImageUrl(row.old_image_url);
-        if (row.old_image_caption) edit.oldImageCaption = row.old_image_caption;
-        if (row.source) edit.source = row.source;
-        if (row.reference_url) edit.referenceUrl = row.reference_url;
-        if (row.youtube_url) edit.youtubeUrl = row.youtube_url;
-        if (row.grade) edit.grade = row.grade === 'all' ? 'all' : Number(row.grade);
+        if (row.image_url != null) edit.imageUrl = readImage(row.image_url);
+        if (row.old_image_url != null) edit.oldImageUrl = readImage(row.old_image_url);
+        if (row.old_image_caption != null) edit.oldImageCaption = row.old_image_caption;
+        if (row.source != null) edit.source = row.source;
+        if (row.reference_url != null) edit.referenceUrl = row.reference_url;
+        if (row.youtube_url != null) edit.youtubeUrl = row.youtube_url;
+        if (row.grade) edit.grade = toGrade(row.grade, 'all');
         edits[row.content_id] = edit;
       });
       contentEditsCache = edits;
     }
 
     // Custom content
-    if (ccRes.data) {
-      customContentCache = ccRes.data.map((row: any) => ({
-        id: row.content_id,
-        name: row.name,
-        description: row.description || '',
-        lat: Number(row.lat),
-        lng: Number(row.lng),
-        contentType: row.content_type as ContentCategory,
-        icon: row.icon || '📍',
-        imageUrl: getAppImageUrl(row.image_url),
-        oldImageUrl: getAppImageUrl(row.old_image_url),
-        oldImageCaption: row.old_image_caption || undefined,
-        source: row.source || undefined,
-        referenceUrl: row.reference_url || undefined,
-        youtubeUrl: row.youtube_url || undefined,
-        grade: row.grade === 'all' ? 'all' : Number(row.grade || 3),
-      })) as MapContent[];
+    if (failed('custom_content', ccRes)) {
+      customContentCache = readLocal('geoje-custom-content') ?? customContentCache;
+    } else if (ccRes.data) {
+      customContentCache = ccRes.data
+        .filter((row: any) => row.lat != null && row.lng != null && Number.isFinite(Number(row.lat)) && Number.isFinite(Number(row.lng)))
+        .map((row: any) => ({
+          id: row.content_id,
+          name: row.name,
+          description: row.description || '',
+          lat: Number(row.lat),
+          lng: Number(row.lng),
+          contentType: row.content_type as ContentCategory,
+          icon: row.icon || '📍',
+          imageUrl: getAppImageUrl(row.image_url),
+          oldImageUrl: getAppImageUrl(row.old_image_url),
+          oldImageCaption: row.old_image_caption || undefined,
+          source: row.source || undefined,
+          referenceUrl: row.reference_url || undefined,
+          youtubeUrl: row.youtube_url || undefined,
+          grade: toGrade(row.grade, 3),
+        })) as MapContent[];
     }
 
     // School edits
-    if (seRes.data) {
+    if (failed('school_edits', seRes)) {
+      schoolEditsCache = readLocal('geoje-school-edits') ?? schoolEditsCache;
+    } else if (seRes.data) {
       const edits: Record<number, Partial<School>> = {};
       seRes.data.forEach((row: any) => {
         const edit: any = {};
@@ -127,25 +240,24 @@ export async function loadAllDataFromCloud(): Promise<void> {
         if (row.address) edit.address = row.address;
         if (row.lat != null) edit.lat = Number(row.lat);
         if (row.lng != null) edit.lng = Number(row.lng);
-        if (row.phone) edit.phone = row.phone;
+        if (row.phone != null) edit.phone = row.phone;
         if (row.district) edit.district = row.district;
-        if (row.website) edit.website = row.website;
+        if (row.website != null) edit.website = row.website;
         edits[row.school_index] = edit;
       });
       schoolEditsCache = edits;
     }
 
     // Site settings
-    if (ssRes.data) {
-      ssRes.data.forEach((row: any) => {
-        siteSettingsCache[row.key] = row.value;
-      });
-      const deletedPlaceIds = siteSettingsCache['deleted_place_ids'];
-      deletedPlaceIdsCache = Array.isArray(deletedPlaceIds)
-        ? deletedPlaceIds.filter((id: unknown): id is string => typeof id === 'string')
-        : [];
+    if (failed('site_settings', ssRes)) {
+      deletedPlaceIdsCache = readLocal('geoje-deleted-places') ?? deletedPlaceIdsCache;
+    } else if (ssRes.data) {
+      const next: Record<string, any> = {};
+      ssRes.data.forEach((row: any) => { next[row.key] = row.value; });
+      if ('notice' in next) next['notice'] = normalizeNotice(next['notice']);
+      siteSettingsCache = next;
+      deletedPlaceIdsCache = toStringArray(next['deleted_place_ids']);
     }
-
 
     dataLoaded = true;
   } catch (e) {
@@ -153,36 +265,34 @@ export async function loadAllDataFromCloud(): Promise<void> {
     loadFromLocalStorage();
     dataLoaded = true;
   }
+  // 처음 불러온 값이 검색·학교 목록·방문자 수 등에 바로 반영되도록 알린다.
+  notifyAllUpdated();
 }
 
 function loadFromLocalStorage() {
-  try {
-    const pe = localStorage.getItem('geoje-place-edits');
-    if (pe) placeEditsCache = JSON.parse(pe);
-    const cp = localStorage.getItem('geoje-custom-places');
-    if (cp) customPlacesCache = JSON.parse(cp);
-    const ce = localStorage.getItem('geoje-content-edits');
-    if (ce) contentEditsCache = JSON.parse(ce);
-    const cc = localStorage.getItem('geoje-custom-content');
-    if (cc) customContentCache = JSON.parse(cc);
-    const se = localStorage.getItem('geoje-school-edits');
-    if (se) schoolEditsCache = JSON.parse(se);
-    const dp = localStorage.getItem('geoje-deleted-places');
-    if (dp) deletedPlaceIdsCache = JSON.parse(dp);
-  } catch {}
+  placeEditsCache = readLocal('geoje-place-edits') ?? placeEditsCache;
+  customPlacesCache = readLocal('geoje-custom-places') ?? customPlacesCache;
+  contentEditsCache = readLocal('geoje-content-edits') ?? contentEditsCache;
+  customContentCache = readLocal('geoje-custom-content') ?? customContentCache;
+  schoolEditsCache = readLocal('geoje-school-edits') ?? schoolEditsCache;
+  deletedPlaceIdsCache = toStringArray(readLocal('geoje-deleted-places'));
 }
 
 export function isDataLoaded(): boolean { return dataLoaded; }
 
 // ─── Place operations ───
 export function getMergedPlaces(): Place[] {
+  // 예전 엑셀 업로드로 기본 장소와 같은 id 의 추가 장소가 생긴 경우, 두 번 나오지 않게 기본 장소에 합친다.
+  const customById = new Map(customPlacesCache.map(p => [p.id, p] as const));
   const merged = defaultPlaces
     .filter(p => !deletedPlaceIdsCache.includes(p.id))
     .map(p => {
+      const duplicate = customById.get(p.id);
       const edit = placeEditsCache[p.id];
-      return edit ? { ...p, ...edit } as Place : p;
+      if (!duplicate && !edit) return p;
+      return { ...p, ...(duplicate ? definedOnly(duplicate) : {}), ...edit } as Place;
     });
-  return [...merged, ...customPlacesCache];
+  return [...merged, ...customPlacesCache.filter(p => !defaultPlaceIds.has(p.id))];
 }
 
 export function getMergedPlacesByGrade(grade: 3 | 4): Place[] {
@@ -190,37 +300,37 @@ export function getMergedPlacesByGrade(grade: 3 | 4): Place[] {
 }
 
 export async function savePlaceEdit(placeId: string, edit: Partial<Place>): Promise<void> {
-  placeEditsCache[placeId] = { ...placeEditsCache[placeId], ...edit };
-  localStorage.setItem('geoje-place-edits', JSON.stringify(placeEditsCache));
+  const merged: Partial<Place> = { ...placeEditsCache[placeId], ...edit };
+  const row: any = { place_id: placeId, updated_at: new Date().toISOString() };
+  if (merged.name) row.name = merged.name;
+  if (merged.description) row.description = merged.description;
+  if (merged.address) row.address = merged.address;
+  if (merged.lat != null) row.lat = merged.lat;
+  if (merged.lng != null) row.lng = merged.lng;
+  if (merged.category) row.category = merged.category;
+  setClearable(row, 'image_url', merged, 'imageUrl');
+  setClearable(row, 'origin', merged, 'origin');
+  setClearable(row, 'reference_url', merged, 'referenceUrl');
+  setClearable(row, 'youtube_url', merged, 'youtubeUrl');
+  if (merged.subCategory) row.sub_category = merged.subCategory;
+  if (merged.grade != null) row.grade = String(merged.grade);
+
+  // 클라우드 저장이 성공한 뒤에만 화면 데이터에 반영한다. (실패하면 그대로 예외 전달)
   try {
-    const row: any = { place_id: placeId, updated_at: new Date().toISOString() };
-    const merged = { ...placeEditsCache[placeId] };
-    if (merged.name) row.name = merged.name;
-    if (merged.description) row.description = merged.description;
-    if (merged.address) row.address = merged.address;
-    if (merged.lat != null) row.lat = merged.lat;
-    if (merged.lng != null) row.lng = merged.lng;
-    if (merged.category) row.category = merged.category;
-    if (merged.imageUrl) row.image_url = merged.imageUrl;
-    if (merged.origin) row.origin = merged.origin;
-    if (merged.referenceUrl) row.reference_url = merged.referenceUrl;
-    if (merged.youtubeUrl) row.youtube_url = merged.youtubeUrl;
-    if (merged.subCategory) row.sub_category = merged.subCategory;
-    if (merged.grade != null) row.grade = String(merged.grade);
     await adminApi.upsert('place_edits', row, 'place_id');
   } catch (e) {
     console.error('Failed to save place edit:', e);
-    window.dispatchEvent(new Event(PLACES_UPDATED_EVENT));
     throw e;
   }
+  placeEditsCache = { ...placeEditsCache, [placeId]: merged };
+  persistLocal('geoje-place-edits', placeEditsCache);
   window.dispatchEvent(new Event(PLACES_UPDATED_EVENT));
 }
 
-export async function saveCustomPlace(place: Place): Promise<void> {
-  const idx = customPlacesCache.findIndex(p => p.id === place.id);
-  if (idx >= 0) customPlacesCache[idx] = place;
-  else customPlacesCache.push(place);
-  localStorage.setItem('geoje-custom-places', JSON.stringify(customPlacesCache));
+export async function saveCustomPlace(input: Place): Promise<void> {
+  // 편집 화면에 없는 값(학년·세부분류 등)은 기존 값을 유지한다.
+  const existing = customPlacesCache.find(p => p.id === input.id);
+  const place: Place = existing ? { ...existing, ...input } : input;
   try {
     await adminApi.upsert('custom_places', {
       place_id: place.id,
@@ -234,69 +344,79 @@ export async function saveCustomPlace(place: Place): Promise<void> {
       origin: place.origin || null,
       reference_url: place.referenceUrl || null,
       youtube_url: place.youtubeUrl || null,
-      sub_category: (place as any).subCategory || null,
+      sub_category: place.subCategory || null,
       grade: String(place.grade || 'all'),
     }, 'place_id');
   } catch (e) {
     console.error('Failed to save custom place:', e);
-    window.dispatchEvent(new Event(PLACES_UPDATED_EVENT));
     throw e;
   }
+  customPlacesCache = existing
+    ? customPlacesCache.map(p => (p.id === place.id ? place : p))
+    : [...customPlacesCache, place];
+  persistLocal('geoje-custom-places', customPlacesCache);
   window.dispatchEvent(new Event(PLACES_UPDATED_EVENT));
 }
 
 export async function deletePlace(placeId: string): Promise<void> {
-  const isDefaultPlace = defaultPlaces.some(p => p.id === placeId);
-
-  if (!isDefaultPlace) {
-    customPlacesCache = customPlacesCache.filter(p => p.id !== placeId);
-    localStorage.setItem('geoje-custom-places', JSON.stringify(customPlacesCache));
+  if (!isDefaultPlaceId(placeId)) {
     try {
       await adminApi.delete('custom_places', { match: { place_id: placeId } });
     } catch (e) {
       console.error('Failed to delete custom place:', e);
-      window.dispatchEvent(new Event(PLACES_UPDATED_EVENT));
       throw e;
     }
+    customPlacesCache = customPlacesCache.filter(p => p.id !== placeId);
+    persistLocal('geoje-custom-places', customPlacesCache);
     window.dispatchEvent(new Event(PLACES_UPDATED_EVENT));
     return;
   }
 
-  deletedPlaceIdsCache = Array.from(new Set([...deletedPlaceIdsCache, placeId]));
-  delete placeEditsCache[placeId];
-  localStorage.setItem('geoje-place-edits', JSON.stringify(placeEditsCache));
-  localStorage.setItem('geoje-deleted-places', JSON.stringify(deletedPlaceIdsCache));
-
+  const nextDeleted = Array.from(new Set([...deletedPlaceIdsCache, placeId]));
   try {
     await Promise.all([
       adminApi.delete('place_edits', { match: { place_id: placeId } }),
+      // 같은 id 로 남아 있는 추가 장소 사본(예전 엑셀 업로드)도 함께 지운다.
+      adminApi.delete('custom_places', { match: { place_id: placeId } }),
       adminApi.upsert('site_settings', {
         key: 'deleted_place_ids',
-        value: deletedPlaceIdsCache,
+        value: nextDeleted,
         updated_at: new Date().toISOString(),
       }, 'key'),
     ]);
   } catch (e) {
     console.error('Failed to delete place:', e);
-    window.dispatchEvent(new Event(PLACES_UPDATED_EVENT));
     throw e;
   }
 
+  deletedPlaceIdsCache = nextDeleted;
+  siteSettingsCache['deleted_place_ids'] = nextDeleted;
+  const { [placeId]: _removed, ...restEdits } = placeEditsCache;
+  placeEditsCache = restEdits;
+  customPlacesCache = customPlacesCache.filter(p => p.id !== placeId);
+  persistLocal('geoje-place-edits', placeEditsCache);
+  persistLocal('geoje-custom-places', customPlacesCache);
+  persistLocal('geoje-deleted-places', deletedPlaceIdsCache);
   window.dispatchEvent(new Event(PLACES_UPDATED_EVENT));
 }
 
 // ─── Content operations ───
+function getDeletedContentIds(): string[] {
+  return toStringArray(siteSettingsCache['deleted_content_ids']);
+}
+
 export function getMergedContent(): MapContent[] {
-  const deletedContentIds: string[] = Array.isArray(siteSettingsCache['deleted_content_ids'])
-    ? siteSettingsCache['deleted_content_ids'].filter((id: unknown): id is string => typeof id === 'string')
-    : [];
-  const allDefaults = [...stories, ...placenames, ...heritages, ...pastPresent, ...natureContent]
-    .filter(c => !deletedContentIds.includes(c.id));
-  const merged = allDefaults.map(c => {
-    const edit = contentEditsCache[c.id];
-    return edit ? { ...c, ...edit } as MapContent : c;
-  });
-  return [...merged, ...customContentCache];
+  const deletedContentIds = getDeletedContentIds();
+  const customById = new Map(customContentCache.map(c => [c.id, c] as const));
+  const merged = allDefaultContent
+    .filter(c => !deletedContentIds.includes(c.id))
+    .map(c => {
+      const duplicate = customById.get(c.id);
+      const edit = contentEditsCache[c.id];
+      if (!duplicate && !edit) return c;
+      return { ...c, ...(duplicate ? definedOnly(duplicate) : {}), ...edit } as MapContent;
+    });
+  return [...merged, ...customContentCache.filter(c => !defaultContentIds.has(c.id))];
 }
 
 export function getMergedContentByCategory(contentType: ContentCategory, grade?: 3 | 4): MapContent[] {
@@ -307,38 +427,36 @@ export function getMergedContentByCategory(contentType: ContentCategory, grade?:
 }
 
 export async function saveContentEdit(contentId: string, edit: Partial<MapContent>): Promise<void> {
-  contentEditsCache[contentId] = { ...contentEditsCache[contentId], ...edit };
-  localStorage.setItem('geoje-content-edits', JSON.stringify(contentEditsCache));
+  const merged: Partial<MapContent> = { ...contentEditsCache[contentId], ...edit };
+  const row: any = { content_id: contentId, updated_at: new Date().toISOString() };
+  if (merged.name) row.name = merged.name;
+  if (merged.description) row.description = merged.description;
+  if (merged.lat != null) row.lat = merged.lat;
+  if (merged.lng != null) row.lng = merged.lng;
+  if (merged.contentType) row.content_type = merged.contentType;
+  if (merged.icon) row.icon = merged.icon;
+  setClearable(row, 'image_url', merged, 'imageUrl');
+  setClearable(row, 'old_image_url', merged, 'oldImageUrl');
+  setClearable(row, 'old_image_caption', merged, 'oldImageCaption');
+  setClearable(row, 'source', merged, 'source');
+  setClearable(row, 'reference_url', merged, 'referenceUrl');
+  setClearable(row, 'youtube_url', merged, 'youtubeUrl');
+  if (merged.grade != null) row.grade = String(merged.grade);
+
   try {
-    const row: any = { content_id: contentId, updated_at: new Date().toISOString() };
-    const merged = { ...contentEditsCache[contentId] };
-    if (merged.name) row.name = merged.name;
-    if (merged.description) row.description = merged.description;
-    if (merged.lat != null) row.lat = merged.lat;
-    if (merged.lng != null) row.lng = merged.lng;
-    if (merged.contentType) row.content_type = merged.contentType;
-    if (merged.icon) row.icon = merged.icon;
-    if (merged.imageUrl) row.image_url = merged.imageUrl;
-    if (merged.oldImageUrl) row.old_image_url = merged.oldImageUrl;
-    if (merged.oldImageCaption) row.old_image_caption = merged.oldImageCaption;
-    if (merged.source) row.source = merged.source;
-    if (merged.referenceUrl) row.reference_url = merged.referenceUrl;
-    if (merged.youtubeUrl) row.youtube_url = merged.youtubeUrl;
-    if (merged.grade != null) row.grade = String(merged.grade);
     await adminApi.upsert('content_edits', row, 'content_id');
   } catch (e) {
     console.error('Failed to save content edit:', e);
-    window.dispatchEvent(new Event(CONTENT_UPDATED_EVENT));
     throw e;
   }
+  contentEditsCache = { ...contentEditsCache, [contentId]: merged };
+  persistLocal('geoje-content-edits', contentEditsCache);
   window.dispatchEvent(new Event(CONTENT_UPDATED_EVENT));
 }
 
-export async function saveCustomContent(content: MapContent): Promise<void> {
-  const idx = customContentCache.findIndex(c => c.id === content.id);
-  if (idx >= 0) customContentCache[idx] = content;
-  else customContentCache.push(content);
-  localStorage.setItem('geoje-custom-content', JSON.stringify(customContentCache));
+export async function saveCustomContent(input: MapContent): Promise<void> {
+  const existing = customContentCache.find(c => c.id === input.id);
+  const content: MapContent = existing ? { ...existing, ...input } : input;
   try {
     const row: any = {
       content_id: content.id,
@@ -359,57 +477,53 @@ export async function saveCustomContent(content: MapContent): Promise<void> {
     await adminApi.upsert('custom_content', row, 'content_id');
   } catch (e) {
     console.error('Failed to save custom content:', e);
-    window.dispatchEvent(new Event(CONTENT_UPDATED_EVENT));
     throw e;
   }
+  customContentCache = existing
+    ? customContentCache.map(c => (c.id === content.id ? content : c))
+    : [...customContentCache, content];
+  persistLocal('geoje-custom-content', customContentCache);
   window.dispatchEvent(new Event(CONTENT_UPDATED_EVENT));
 }
 
 export async function deleteContent(contentId: string): Promise<void> {
-  const allDefault = [...stories, ...placenames, ...heritages, ...pastPresent, ...natureContent];
-  const isDefault = allDefault.some(c => c.id === contentId);
-
-  if (!isDefault) {
+  if (!isDefaultContentId(contentId)) {
     // Custom content - just remove it
-    customContentCache = customContentCache.filter(c => c.id !== contentId);
-    localStorage.setItem('geoje-custom-content', JSON.stringify(customContentCache));
     try {
       await adminApi.delete('custom_content', { match: { content_id: contentId } });
     } catch (e) {
       console.error('Failed to delete custom content:', e);
-      window.dispatchEvent(new Event(CONTENT_UPDATED_EVENT));
       throw e;
     }
+    customContentCache = customContentCache.filter(c => c.id !== contentId);
+    persistLocal('geoje-custom-content', customContentCache);
     window.dispatchEvent(new Event(CONTENT_UPDATED_EVENT));
     return;
   }
 
   // Default content - use tombstone
-  let deletedContentIds: string[] = [];
-  const existing = siteSettingsCache['deleted_content_ids'];
-  if (Array.isArray(existing)) {
-    deletedContentIds = existing.filter((id: unknown): id is string => typeof id === 'string');
-  }
-  deletedContentIds = Array.from(new Set([...deletedContentIds, contentId]));
-  siteSettingsCache['deleted_content_ids'] = deletedContentIds;
-  delete contentEditsCache[contentId];
-  localStorage.setItem('geoje-content-edits', JSON.stringify(contentEditsCache));
-
+  const nextDeleted = Array.from(new Set([...getDeletedContentIds(), contentId]));
   try {
     await Promise.all([
       adminApi.delete('content_edits', { match: { content_id: contentId } }),
+      adminApi.delete('custom_content', { match: { content_id: contentId } }),
       adminApi.upsert('site_settings', {
         key: 'deleted_content_ids',
-        value: deletedContentIds,
+        value: nextDeleted,
         updated_at: new Date().toISOString(),
       }, 'key'),
     ]);
   } catch (e) {
     console.error('Failed to delete content:', e);
-    window.dispatchEvent(new Event(CONTENT_UPDATED_EVENT));
     throw e;
   }
 
+  siteSettingsCache['deleted_content_ids'] = nextDeleted;
+  const { [contentId]: _removed, ...restEdits } = contentEditsCache;
+  contentEditsCache = restEdits;
+  customContentCache = customContentCache.filter(c => c.id !== contentId);
+  persistLocal('geoje-content-edits', contentEditsCache);
+  persistLocal('geoje-custom-content', customContentCache);
   window.dispatchEvent(new Event(CONTENT_UPDATED_EVENT));
 }
 
@@ -434,64 +548,61 @@ export function getMergedSchoolByName(name: string): School | null {
 }
 
 export async function saveSchoolEdit(index: number, edit: Partial<School>): Promise<void> {
-  schoolEditsCache[index] = { ...schoolEditsCache[index], ...edit };
-  localStorage.setItem('geoje-school-edits', JSON.stringify(schoolEditsCache));
+  const merged: Partial<School> = { ...schoolEditsCache[index], ...edit };
+  const row: any = { school_index: index, updated_at: new Date().toISOString() };
+  if (merged.name) row.name = merged.name;
+  if (merged.address) row.address = merged.address;
+  if (merged.lat != null) row.lat = merged.lat;
+  if (merged.lng != null) row.lng = merged.lng;
+  setClearable(row, 'phone', merged, 'phone');
+  if (merged.district) row.district = merged.district;
+  setClearable(row, 'website', merged, 'website');
+
   try {
-    const row: any = { school_index: index, updated_at: new Date().toISOString() };
-    const merged = { ...schoolEditsCache[index] };
-    if (merged.name) row.name = merged.name;
-    if (merged.address) row.address = merged.address;
-    if (merged.lat != null) row.lat = merged.lat;
-    if (merged.lng != null) row.lng = merged.lng;
-    if (merged.phone) row.phone = merged.phone;
-    if (merged.district) row.district = merged.district;
-    if (merged.website) row.website = merged.website;
     await adminApi.upsert('school_edits', row, 'school_index');
   } catch (e) {
     console.error('Failed to save school edit:', e);
-    window.dispatchEvent(new Event(SCHOOLS_UPDATED_EVENT));
     throw e;
   }
+  schoolEditsCache = { ...schoolEditsCache, [index]: merged };
+  persistLocal('geoje-school-edits', schoolEditsCache);
   window.dispatchEvent(new Event(SCHOOLS_UPDATED_EVENT));
 }
 
 // ─── Site settings ───
 export function getNotice(): string | null {
-  const cached = siteSettingsCache['notice'];
-  if (cached) return typeof cached === 'string' ? cached : JSON.stringify(cached);
-  return null;
+  return normalizeNotice(siteSettingsCache['notice']);
 }
 
 export async function getNoticeFromCloud(): Promise<string | null> {
   try {
-    const { data } = await supabase.from('site_settings').select('value').eq('key', 'notice').maybeSingle();
-    if (data?.value) {
-      const val = data.value;
-      const notice = typeof val === 'string' ? val : (typeof val === 'object' ? JSON.stringify(val) : String(val));
-      // Remove wrapping quotes if JSON-stringified string
-      const parsed = notice.startsWith('"') ? JSON.parse(notice) : notice;
-      siteSettingsCache['notice'] = parsed;
-      return parsed || null;
-    }
+    const { data, error } = await supabase.from('site_settings').select('value').eq('key', 'notice').maybeSingle();
+    if (error) throw error;
+    const notice = normalizeNotice(data?.value);
+    if (notice) siteSettingsCache['notice'] = notice;
+    else delete siteSettingsCache['notice'];
+    return notice;
   } catch (e) { console.error('Failed to fetch notice:', e); }
   return null;
 }
 
 export async function saveNotice(notice: string | null): Promise<void> {
-  if (notice) {
-    siteSettingsCache['notice'] = notice;
-    localStorage.setItem('geoje-explorer-notice', notice);
-  } else {
-    delete siteSettingsCache['notice'];
-    localStorage.removeItem('geoje-explorer-notice');
-  }
   try {
     if (notice) {
-      await adminApi.upsert('site_settings', { key: 'notice', value: JSON.stringify(notice), updated_at: new Date().toISOString() }, 'key');
+      // jsonb 열에 문자열 그대로 저장한다. (JSON.stringify 로 한 번 더 감싸지 않는다)
+      await adminApi.upsert('site_settings', { key: 'notice', value: notice, updated_at: new Date().toISOString() }, 'key');
     } else {
       await adminApi.delete('site_settings', { match: { key: 'notice' } });
     }
   } catch (e) { console.error('Failed to save notice:', e); throw e; }
+
+  if (notice) {
+    siteSettingsCache['notice'] = notice;
+    persistLocal('geoje-explorer-notice', notice);
+  } else {
+    delete siteSettingsCache['notice'];
+    removeLocal('geoje-explorer-notice');
+  }
 }
 
 export function getSiteInfo(): { serviceName: string; version: string; devTool: string; mapApi: string; dataSource: string; siteNotice: string; devName: string; devTitle1: string; devTitle2: string; devTitle3: string; devEmail: string } {
@@ -502,31 +613,34 @@ export function getSiteInfo(): { serviceName: string; version: string; devTool: 
     devName: '', devTitle1: '경남 초등학교 교사', devTitle2: '참쌤스쿨 크루', devTitle3: '교사 크리에이터 협회 회원', devEmail: 'bjh4042@naver.com',
   };
   const cloud = siteSettingsCache['site_info'];
-  if (cloud) return { ...DEFAULT, ...(typeof cloud === 'string' ? JSON.parse(cloud) : cloud) };
-  try {
-    const saved = localStorage.getItem('geoje-site-info');
-    if (saved) return { ...DEFAULT, ...JSON.parse(saved) };
-  } catch {}
+  if (cloud) {
+    try {
+      const parsed = typeof cloud === 'string' ? JSON.parse(cloud) : cloud;
+      if (parsed && typeof parsed === 'object') return { ...DEFAULT, ...parsed };
+    } catch { /* 형식이 잘못된 값은 무시하고 기본값 사용 */ }
+  }
+  const saved = readLocal<Record<string, string>>('geoje-site-info');
+  if (saved && typeof saved === 'object') return { ...DEFAULT, ...saved };
   return DEFAULT;
 }
 
 export async function saveSiteInfo(info: any): Promise<void> {
-  siteSettingsCache['site_info'] = info;
-  localStorage.setItem('geoje-site-info', JSON.stringify(info));
   try {
     await adminApi.upsert('site_settings', { key: 'site_info', value: info, updated_at: new Date().toISOString() }, 'key');
   } catch (e) { console.error('Failed to save site info:', e); throw e; }
+  siteSettingsCache['site_info'] = info;
+  persistLocal('geoje-site-info', info);
 }
 
 export function getVisitorCount(): number {
   const cloud = siteSettingsCache['visitor_count'];
   if (cloud) return typeof cloud === 'number' ? cloud : parseInt(String(cloud), 10) || 0;
-  return parseInt(localStorage.getItem('geoje-explorer-visitors') || '0', 10);
+  return 0;
 }
 
 export function getTodayVisitorCount(): number {
-  // Prefer new key (DB function writes to 'visitor_today'), fallback to legacy key
-  const today = new Date().toISOString().slice(0, 10);
+  // DB 함수는 한국 시간 기준 날짜로 집계한다. ('visitor_today' 가 정본, 예전 키는 호환용)
+  const today = getKstDateString();
   const candidates = [
     siteSettingsCache['visitor_today'],
     siteSettingsCache['today_visitor_count'],
@@ -545,7 +659,7 @@ export function getTodayVisitorCount(): number {
 export function getCloudHourlyStats(): { hour: string; count: number }[] {
   // Prefer new key written by DB function
   const cloud = (siteSettingsCache['visitor_hourly'] || siteSettingsCache['hourly_visitor_stats']) as Record<string, number> | undefined;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = getKstDateString();
   const result: { hour: string; count: number }[] = [];
   for (let h = 0; h < 24; h++) {
     const key = `${today}-${String(h).padStart(2, '0')}`;
@@ -575,12 +689,16 @@ export function getCloudDailyStats(options?: { startDate?: string; endDate?: str
 
 export async function incrementVisitorCount(): Promise<number> {
   const sessionKey = 'geoje-explorer-visited';
-  if (sessionStorage.getItem(sessionKey)) return getVisitorCount();
-  sessionStorage.setItem(sessionKey, 'true');
+  try {
+    if (sessionStorage.getItem(sessionKey)) return getVisitorCount();
+  } catch { /* sessionStorage 를 쓸 수 없으면 그대로 진행 */ }
 
   try {
     // Atomic increment via edge function (service-role) — visitors can't call the RPC directly anymore.
-    await supabase.functions.invoke('track-visit', { body: {} });
+    const { error } = await supabase.functions.invoke('track-visit', { body: {} });
+    if (error) throw error;
+    // 집계에 성공한 뒤에만 표시해, 실패한 방문은 다음에 다시 시도한다.
+    try { sessionStorage.setItem(sessionKey, 'true'); } catch { /* 무시 */ }
 
     // Refresh caches from DB after atomic update
     const { data } = await supabase.from('site_settings')
@@ -588,12 +706,7 @@ export async function incrementVisitorCount(): Promise<number> {
       .in('key', ['visitor_count', 'visitor_today', 'visitor_hourly', 'visitor_daily']);
 
     if (data) {
-      data.forEach((row: any) => {
-        if (row.key === 'visitor_count') siteSettingsCache['visitor_count'] = row.value;
-        if (row.key === 'visitor_today') siteSettingsCache['today_visitor_count'] = row.value;
-        if (row.key === 'visitor_hourly') siteSettingsCache['hourly_visitor_stats'] = row.value;
-        if (row.key === 'visitor_daily') siteSettingsCache['daily_visitor_stats'] = row.value;
-      });
+      data.forEach((row: any) => { siteSettingsCache[row.key] = row.value; });
     }
   } catch (e) { console.error('Failed to increment visitor:', e); }
 

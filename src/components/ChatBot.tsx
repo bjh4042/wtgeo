@@ -7,7 +7,7 @@ import { findSchoolInfo, getSchoolFacts } from "@/data/schoolQA";
 import {
   findGeojePopulation,
   findGyeongnamPopulation,
-  hasPopulationIntent,
+  hasPopulationIntent, isPopulationRankingQuestion,
   getGeojeRegionNames,
   getGyeongnamRegionNames,
 } from "@/data/populationQA";
@@ -145,7 +145,7 @@ const ChatBot = ({ grade }: ChatBotProps) => {
     }
 
     // 인구 의도는 있는데 지역이 특정되지 않았을 때 → 되묻기(fallback)
-    if (hasPopulationIntent(q)) {
+    if (hasPopulationIntent(q) && !isPopulationRankingQuestion(q)) {
       if (grade === 4) {
         const names = getGyeongnamRegionNames();
         const sample = names.slice(0, 6).join(", ");
@@ -202,6 +202,8 @@ const ChatBot = ({ grade }: ChatBotProps) => {
   };
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    // 한글 조합 중의 Enter 는 글자 확정용이므로 전송하지 않는다. (마지막 글자가 깨지거나 두 번 전송되는 문제 방지)
+    if (e.nativeEvent.isComposing || e.keyCode === 229) return;
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
       send(input);

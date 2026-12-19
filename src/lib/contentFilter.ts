@@ -24,16 +24,25 @@ const AMBIGUOUS = new Set([
 
 /** 짧지만 명백한 욕설 (부분 일치 허용) */
 const STRONG_SHORT = [
-  "씨발", "시발", "씨빨", "새끼", "병신", "븅신", "빙신", "지랄", "염병", "존나",
+  "씨발", "시발", "씨빨", "개새끼", "새끼야", "새꺄", "병신", "븅신", "빙신", "지랄", "염병", "존나",
   "좆나", "좆까", "썅", "섹스", "야동", "앰창", "엠창", "느금", "짱깨", "쪽바리",
   "깜둥이", "뒈져", "개소리", "지랄하네",
 ];
+
+/**
+ * 혼자 쓰이면 욕이 아닌 낱말 (예: "새끼 고양이", "동물의 새끼").
+ * 욕으로 쓰인 형태("개새끼", "새끼야" 등)는 따로 차단한다.
+ */
+const NEUTRAL = new Set(["새끼"]);
 
 /** 정상 표현이지만 금칙어를 부분 문자열로 포함하는 경우 → 검사 전에 제거 */
 const SAFE_PHRASES = [
   "시발점", "시발역", "시발택시", "아파트", "만남의광장", "만남의장소", "쌍계사",
   "쌍둥이", "쌍정", "쌍용", "쌍촌", "조건부", "호구조사", "유방암", "정공법",
   "담배잎", "상놈이름",
+  // "○○시" 뒤에 "발…"로 시작하는 낱말을 붙여 쓴 경우 (도시발전, 거제시발표 등)
+  "시발전", "시발표", "시발달", "시발생", "시발견", "시발행", "시발굴",
+  "전염병", "감염병", "병신년", "번개소리",
 ];
 
 /** 초성 욕설 (자모만 연속으로 등장할 때만 판정) */
@@ -60,6 +69,33 @@ export function normalizeForModeration(text: string): string {
   return s;
 }
 
+/**
+ * 검사할 조각 목록을 만든다.
+ * - 띄어쓰기로 나뉜 낱말을 하나씩 검사한다. 낱말 안의 특수문자·숫자는 지운다("개@새끼", "병1신").
+ *   (문장 전체의 공백을 지우고 검사하면 "거제시 발전", "창원시 발표"가 욕설로 잘못 판정된다)
+ * - 한 글자씩 띄어 쓴 우회("씨 발", "시 발 놈아")는 이어 붙여서 한 번 더 검사한다.
+ */
+function moderationChunks(text: string): string[] {
+  const words = (text || "").split(/\s+/).filter(Boolean);
+  const chunks = words.map((w) => normalizeForModeration(w)).filter(Boolean);
+
+  const plain = words.map((w) => w.toLowerCase().replace(LETTERS_ONLY, ""));
+  let i = 0;
+  while (i < plain.length) {
+    if (plain[i].length !== 1) { i++; continue; }
+    let j = i;
+    while (j < plain.length && plain[j].length === 1) j++;
+    if (j - i >= 2) {
+      // 한 글자 낱말이 2개 이상 이어진 구간 + 바로 뒤 낱말
+      const joined = plain.slice(i, Math.min(j + 1, plain.length)).join("");
+      const norm = normalizeForModeration(joined);
+      if (norm) chunks.push(norm);
+    }
+    i = j;
+  }
+  return chunks;
+}
+
 /** 단어 경계 기반 토큰 목록 (짧고 모호한 표현용) */
 function tokenize(text: string): string[] {
   return (text || "")
@@ -74,6 +110,7 @@ const strongWords: string[] = (() => {
     const w = raw.toLowerCase().replace(LETTERS_ONLY, "");
     if (!w) continue;
     if (AMBIGUOUS.has(raw) || AMBIGUOUS.has(w)) continue;
+    if (NEUTRAL.has(raw) || NEUTRAL.has(w)) continue;
     if (w.length >= 3) set.add(w);
   }
   return [...set].filter((w) => w.length >= 2);
@@ -84,6 +121,7 @@ const tokenWords: string[] = (() => {
   for (const raw of forbiddenWords) {
     const w = raw.toLowerCase().replace(LETTERS_ONLY, "");
     if (!w || strongWords.includes(w)) continue;
+    if (NEUTRAL.has(raw) || NEUTRAL.has(w)) continue;
     set.add(w);
   }
   return [...set];
@@ -92,12 +130,12 @@ const tokenWords: string[] = (() => {
 /** 금칙어 포함 여부 */
 export function containsBlockedWord(text: string): boolean {
   if (!text) return false;
-  const norm = normalizeForModeration(text);
-  const noDigits = norm.replace(/[0-9]/g, "");
-  for (const candidate of [norm, noDigits]) {
-    if (!candidate) continue;
-    for (const w of strongWords) if (candidate.includes(w)) return true;
-    for (const w of LATIN_PATTERNS) if (candidate.includes(w.toLowerCase())) return true;
+  for (const chunk of moderationChunks(text)) {
+    for (const candidate of [chunk, chunk.replace(/[0-9]/g, "")]) {
+      if (!candidate) continue;
+      for (const w of strongWords) if (candidate.includes(w)) return true;
+      for (const w of LATIN_PATTERNS) if (candidate.includes(w.toLowerCase())) return true;
+    }
   }
 
   // 초성 욕설: 자모만 연속으로 나열된 구간에서만 판정

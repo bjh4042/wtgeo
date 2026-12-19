@@ -2,6 +2,8 @@ import { Place, categoryColors, categoryIcons, getRoadViewUrl, getDirectionUrl, 
 import { School } from '@/data/schools';
 import { X, MapPin, Navigation, Eye, ExternalLink, Clock, Route, BookOpen, Youtube, Star, AlertTriangle, Send, ChevronDown, ChevronUp } from 'lucide-react';
 import { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
+import { safeUrl } from '@/lib/adminValidation';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import RoadViewModal from './RoadViewModal';
@@ -158,13 +160,13 @@ const PlaceCard = ({ place, school, onClose, isFavorite, onToggleFavorite }: Pla
         <a href={`https://map.kakao.com/link/map/${encodeURIComponent(place.name)},${place.lat},${place.lng}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium bg-muted text-muted-foreground hover:bg-muted/80 transition-colors">
           <ExternalLink size={14} />지도
         </a>
-        {place.referenceUrl && (
-          <a href={place.referenceUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium border hover:bg-muted/50 transition-colors" style={{ color }}>
+        {safeUrl(place.referenceUrl) && (
+          <a href={safeUrl(place.referenceUrl)} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium border hover:bg-muted/50 transition-colors" style={{ color }}>
             <ExternalLink size={14} />관련 사이트
           </a>
         )}
-        {place.youtubeUrl && (
-          <a href={place.youtubeUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium bg-red-500/10 text-red-600 hover:bg-red-500/20 transition-colors">
+        {safeUrl(place.youtubeUrl) && (
+          <a href={safeUrl(place.youtubeUrl)} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium bg-red-500/10 text-red-600 hover:bg-red-500/20 transition-colors">
             <Youtube size={14} />영상 보기
           </a>
         )}
@@ -192,8 +194,10 @@ const PlaceCard = ({ place, school, onClose, isFavorite, onToggleFavorite }: Pla
         )}
       </div>
 
-      {showRoadView && (
-        <RoadViewModal lat={place.lat} lng={place.lng} name={place.name} onClose={() => setShowRoadView(false)} />
+      {/* 카드에는 등장 애니메이션(transform)이 걸려 있어, 안에 두면 전체 화면 창이 카드 크기에 갇힌다. */}
+      {showRoadView && createPortal(
+        <RoadViewModal lat={place.lat} lng={place.lng} name={place.name} onClose={() => setShowRoadView(false)} />,
+        document.body,
       )}
     </div>
   );

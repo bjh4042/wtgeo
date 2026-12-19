@@ -11,7 +11,7 @@ import {
   savePlaceEdit, saveCustomPlace, deletePlace,
   saveContentEdit, saveCustomContent, deleteCustomContent,
   saveSchoolEdit, getNotice, saveNotice, getSiteInfo, saveSiteInfo,
-  getVisitorCount, loadAllDataFromCloud,
+  getVisitorCount, loadAllDataFromCloud, isDefaultPlaceId, isDefaultContentId,
 } from '@/data/dataManager';
 import { parseExcelToPlaces, exportPlacesToExcel, parseExcelToContent, exportContentToExcel, deduplicatePlaces, deduplicateContent, parseExcelToGyeongnam, exportGyeongnamToExcel } from '@/data/excelSync';
 import { uploadImageToStorage } from '@/lib/uploadImage';
@@ -247,7 +247,8 @@ const AdminPanel = ({ isOpen, onClose }: AdminPanelProps) => {
     if (!confirm(`오류 제보 ${reports.length}건을 모두 삭제할까요?\n삭제한 데이터는 되돌릴 수 없습니다.`)) return;
     setBusy(true);
     try {
-      await adminApi.delete('error_reports', { matchNeq: { id: '' } });
+      // id 는 UUID 라 빈 문자열과 비교할 수 없다. 항상 값이 있는 글자 열(place_id)로 전체를 지정한다.
+      await adminApi.delete('error_reports', { matchNeq: { place_id: '' } });
       setReports([]);
       setSelectedReport(null);
       toast.success('모두 삭제했습니다.');
@@ -449,10 +450,11 @@ const AdminPanel = ({ isOpen, onClose }: AdminPanelProps) => {
     if (!file) return;
     try {
       const url = await uploadImageToStorage(file, type === 'place' ? 'places' : 'content');
-      if (type === 'place' && editingPlace) {
-        setEditingPlace({ ...editingPlace, imageUrl: url });
-      } else if (type === 'content' && editingContent) {
-        setEditingContent({ ...editingContent, imageUrl: url });
+      // 올리는 동안 입력한 내용이 사라지지 않도록 최신 상태에 이미지 주소만 더한다.
+      if (type === 'place') {
+        setEditingPlace(p => (p ? { ...p, imageUrl: url } : p));
+      } else {
+        setEditingContent(c => (c ? { ...c, imageUrl: url } : c));
       }
     } catch (err) {
       console.error(err);
@@ -467,7 +469,7 @@ const AdminPanel = ({ isOpen, onClose }: AdminPanelProps) => {
     if (!file || !editingContent) return;
     try {
       const url = await uploadImageToStorage(file, 'content-old');
-      setEditingContent({ ...editingContent, oldImageUrl: url });
+      setEditingContent(c => (c ? { ...c, oldImageUrl: url } : c));
     } catch (err) {
       console.error(err);
       toast.error('이미지를 올리지 못했어요. 다시 시도해주세요.');
@@ -481,7 +483,7 @@ const AdminPanel = ({ isOpen, onClose }: AdminPanelProps) => {
     if (!file || !editingCity) return;
     try {
       const url = await uploadImageToStorage(file, field === 'logoUrl' ? 'city-logos' : 'city-mascots');
-      setEditingCity({ ...editingCity, [field]: url });
+      setEditingCity(c => (c ? { ...c, [field]: url } : c));
     } catch (err) {
       console.error(err);
       toast.error('이미지를 올리지 못했어요. 다시 시도해주세요.');
@@ -582,7 +584,7 @@ const AdminPanel = ({ isOpen, onClose }: AdminPanelProps) => {
 
   return (
     <>
-    {showMapEditor && <AdminMapEditor onClose={() => { setShowMapEditor(false); setIsAdmin(false); onClose(); setPassword(''); clearAdminPassword(); window.location.href = '/'; }} />}
+    {showMapEditor && <AdminMapEditor onClose={() => { setShowMapEditor(false); forceUpdate(n => n + 1); }} />}
     {!showMapEditor && <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50">
       <div className="bg-card rounded-2xl p-4 md:p-5 max-w-3xl mx-2 md:mx-4 shadow-2xl w-full max-h-[90vh] overflow-auto" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-3">
@@ -1100,16 +1102,28 @@ const AdminPanel = ({ isOpen, onClose }: AdminPanelProps) => {
                       const file = e.target.files?.[0]; if (!file) return;
                       setExcelUploading(true); setExcelUploadResult(null);
                       try {
-                        const parsed = parseExcelToPlaces(await file.arrayBuffer());
-                        if (parsed.length === 0) { setExcelUploadResult('⚠️ 유효한 장소 데이터가 없습니다.'); }
+                        const { items: parsed, skipped } = parseExcelToPlaces(await file.arrayBuffer());
+                        const skippedNote = skipped > 0 ? `, 제외 ${skipped}행(이름·좌표 확인)` : '';
+                        if (parsed.length === 0) { setExcelUploadResult(`⚠️ 유효한 장소 데이터가 없습니다.${skipped > 0 ? ` (제외 ${skipped}행: 이름·좌표 확인)` : ''}`); }
                         else {
-                          const { toSave, added, updated } = deduplicatePlaces(parsed, getMergedPlaces());
-                          for (const place of toSave) await saveCustomPlace(place);
+                          const { toSave, added, updated, unchanged } = deduplicatePlaces(parsed, getMergedPlaces());
+                          let done = 0;
+                          try {
+                            for (const { item, changes } of toSave) {
+                              // 기본 장소는 달라진 값만 수정으로 저장한다. (추가 장소로 저장하면 같은 장소가 두 번 생긴다)
+                              if (isDefaultPlaceId(item.id)) await savePlaceEdit(item.id, changes ?? item);
+                              else await saveCustomPlace(item);
+                              done++;
+                            }
+                            setExcelUploadResult(`✅ 신규 ${added}개, 수정 ${updated}개, 변경 없음 ${unchanged}개${skippedNote}`);
+                          } catch (err) {
+                            console.error(err);
+                            setExcelUploadResult(`❌ ${toSave.length}개 중 ${done}개까지만 저장했어요. '${toSave[done]?.item.name ?? ''}'에서 멈췄습니다. 다시 올리면 나머지를 이어서 저장합니다.`);
+                          }
                           forceUpdate(n => n + 1);
-                          setExcelUploadResult(`✅ 총 ${toSave.length}개 처리 (신규 ${added}개, 수정 ${updated}개)`);
                         }
-                      } catch { setExcelUploadResult('❌ 파일 처리 중 오류가 발생했습니다.'); }
-                      setExcelUploading(false); e.target.value = '';
+                      } catch (err) { console.error(err); setExcelUploadResult('❌ 파일을 읽지 못했습니다. Excel 형식을 확인해 주세요.'); }
+                      finally { setExcelUploading(false); e.target.value = ''; }
                     }} />
                   </label>
                   <details className="text-[10px]">
@@ -1136,16 +1150,27 @@ const AdminPanel = ({ isOpen, onClose }: AdminPanelProps) => {
                       const file = e.target.files?.[0]; if (!file) return;
                       setExcelUploading(true); setExcelUploadResult(null);
                       try {
-                        const parsed = parseExcelToContent(await file.arrayBuffer());
-                        if (parsed.length === 0) { setExcelUploadResult('⚠️ 유효한 콘텐츠 데이터가 없습니다.'); }
+                        const { items: parsed, skipped } = parseExcelToContent(await file.arrayBuffer());
+                        const skippedNote = skipped > 0 ? `, 제외 ${skipped}행(이름·좌표 확인)` : '';
+                        if (parsed.length === 0) { setExcelUploadResult(`⚠️ 유효한 콘텐츠 데이터가 없습니다.${skipped > 0 ? ` (제외 ${skipped}행: 이름·좌표 확인)` : ''}`); }
                         else {
-                          const { toSave, added, updated } = deduplicateContent(parsed, getMergedContent());
-                          for (const content of toSave) await saveCustomContent(content);
+                          const { toSave, added, updated, unchanged } = deduplicateContent(parsed, getMergedContent());
+                          let done = 0;
+                          try {
+                            for (const { item, changes } of toSave) {
+                              if (isDefaultContentId(item.id)) await saveContentEdit(item.id, changes ?? item);
+                              else await saveCustomContent(item);
+                              done++;
+                            }
+                            setExcelUploadResult(`✅ 신규 ${added}개, 수정 ${updated}개, 변경 없음 ${unchanged}개${skippedNote}`);
+                          } catch (err) {
+                            console.error(err);
+                            setExcelUploadResult(`❌ ${toSave.length}개 중 ${done}개까지만 저장했어요. '${toSave[done]?.item.name ?? ''}'에서 멈췄습니다. 다시 올리면 나머지를 이어서 저장합니다.`);
+                          }
                           forceUpdate(n => n + 1);
-                          setExcelUploadResult(`✅ 총 ${toSave.length}개 처리 (신규 ${added}개, 수정 ${updated}개)`);
                         }
-                      } catch { setExcelUploadResult('❌ 파일 처리 중 오류가 발생했습니다.'); }
-                      setExcelUploading(false); e.target.value = '';
+                      } catch (err) { console.error(err); setExcelUploadResult('❌ 파일을 읽지 못했습니다. Excel 형식을 확인해 주세요.'); }
+                      finally { setExcelUploading(false); e.target.value = ''; }
                     }} />
                   </label>
                   <details className="text-[10px]">
@@ -1177,19 +1202,22 @@ const AdminPanel = ({ isOpen, onClose }: AdminPanelProps) => {
                         else {
                           const existingCities = getGyeongnamCities();
                           let updated = 0;
+                          const unmatched: string[] = [];
                           for (const partial of parsed) {
                             const match = existingCities.find(c => c.name === partial.name);
                             if (match) {
                               const { name, ...editData } = partial;
                               await saveGyeongnamEdit(match.id, editData);
                               updated++;
+                            } else if (partial.name) {
+                              unmatched.push(partial.name);
                             }
                           }
                           forceUpdate(n => n + 1);
-                          setExcelUploadResult(`✅ ${updated}개 시군 데이터가 수정되었습니다.`);
+                          setExcelUploadResult(`✅ ${updated}개 시군 데이터가 수정되었습니다.${unmatched.length > 0 ? ` (이름이 맞지 않아 제외: ${unmatched.slice(0, 5).join(', ')}${unmatched.length > 5 ? ' 외' : ''})` : ''}`);
                         }
-                      } catch { setExcelUploadResult('❌ 파일 처리 중 오류가 발생했습니다.'); }
-                      setExcelUploading(false); e.target.value = '';
+                      } catch (err) { console.error(err); setExcelUploadResult('❌ 파일 처리 중 오류가 발생했습니다.'); }
+                      finally { setExcelUploading(false); e.target.value = ''; }
                     }} />
                   </label>
                   <details className="text-[10px]">
@@ -1239,7 +1267,7 @@ const AdminPanel = ({ isOpen, onClose }: AdminPanelProps) => {
               { label: '소속 1', key: 'devTitle1' as keyof SiteInfo },
               { label: '소속 2', key: 'devTitle2' as keyof SiteInfo },
               { label: '소속 3', key: 'devTitle3' as keyof SiteInfo },
-              { label: '이메일', key: 'devEmail' as keyof SiteInfo },
+              // 이메일은 공개 설정에 저장하지 않으므로(서버에서 제거) 여기서 수정하지 않는다.
             ].map(({ label, key }) => (
               <div key={key}>
                 <label className="text-[10px] font-semibold text-foreground">{label}</label>

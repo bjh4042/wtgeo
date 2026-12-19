@@ -422,10 +422,42 @@ const isVerified = (qa: SchoolQA) =>
 /** 공식 정본과 학교명이 일치하는 챗봇 데이터만 사용한다. */
 export const verifiedSchoolQA = schoolQA.filter(isVerified);
 
+// 정식 학교명에서 "초등학교"를 뗀 앞부분 (예: "계룡", "연초", "거제고현") — 긴 이름부터 비교
+const schoolStems = officialNames
+  .filter((n) => n.endsWith("초등학교"))
+  .map((n) => n.slice(0, -"초등학교".length))
+  .filter((stem) => stem.length >= 2)
+  .sort((a, b) => b.length - a.length);
+
+// "○○초" 뒤에 오면 학교 줄임말이 아닌 다른 낱말인 글자 (초기, 초대형, 초입, 초밥, 초반, 초록, 초원, 초보, 초과, 초청, 초점, 초콜릿, 초창기)
+const NOT_SCHOOL_NEXT_CHARS = "기대입밥반록원보과청점콜창";
+
+/**
+ * "계룡초" 같은 줄임말을 정식 명칭으로 바꾼다.
+ * 실제 학교 이름으로 시작하는 낱말만 바꾸고, 띄어 쓴 다른 낱말("거제 초기 역사")은 건드리지 않는다.
+ */
+function expandShortSchoolNames(userInput: string): string {
+  return userInput
+    .split(/\s+/)
+    .map((token) => {
+      for (const stem of schoolStems) {
+        const short = `${stem}초`;
+        const idx = token.indexOf(short);
+        if (idx === -1) continue;
+        const rest = token.slice(idx + short.length);
+        if (rest.startsWith("등학교")) return token; // 이미 정식 명칭
+        if (rest && NOT_SCHOOL_NEXT_CHARS.includes(rest[0])) continue;
+        return `${token.slice(0, idx)}${stem}초등학교${rest}`;
+      }
+      return token;
+    })
+    .join("");
+}
+
 export function findSchoolInfo(userInput: string): SchoolQA | undefined {
   if (!userInput) return undefined;
-  // "계룡초" 같은 축약형을 정식 명칭으로 확장 (명확한 alias만)
-  const input = normalize(userInput).replace(/초(?!등학교)/g, "초등학교");
+  // "계룡초" 같은 축약형을 정식 명칭으로 확장 (실제 학교 이름일 때만)
+  const input = normalize(expandShortSchoolNames(userInput));
 
   // 1) 입력에 포함된 정식 학교명 중 가장 긴 것을 찾는다.
   const longestOfficial = officialNames

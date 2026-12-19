@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
+import { escapeHtml } from '@/lib/safeHtml';
 import { Place, PlaceCategory, PublicSubCategory, categoryColors, categoryIcons, publicSubCategoryColors } from '@/data/places';
 import { MapContent, ContentCategory, contentCategoryColors, contentCategoryIcons } from '@/data/content';
 import { getMergedPlacesByGrade, getMergedContentByCategory, getMergedSchools } from '@/data/dataManager';
@@ -87,7 +88,8 @@ const KakaoMap = ({ school, grade, selectedPlace, onPlaceSelect, selectedContent
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstance = useRef<any>(null);
   const overlaysRef = useRef<any[]>([]);
-  const scaleRef = useRef<HTMLDivElement>(null);
+  // 축척 글자는 상태로 관리한다. (DOM 에 직접 쓰면 표시 영역이 다시 만들어질 때 '축척: ...' 으로 되돌아간다)
+  const [scaleText, setScaleText] = useState('축척: ...');
   const zoomTimeoutsRef = useRef<number[]>([]);
   const zoomRunIdRef = useRef(0);
   const [isLoaded, setIsLoaded] = useState(false);
@@ -127,14 +129,14 @@ const KakaoMap = ({ school, grade, selectedPlace, onPlaceSelect, selectedContent
 
 
   const updateScale = useCallback(() => {
-    if (!mapInstance.current || !scaleRef.current) return;
+    if (!mapInstance.current) return;
     const level = mapInstance.current.getLevel();
     const scaleMap: Record<number, string> = {
       1: '20m', 2: '30m', 3: '50m', 4: '100m', 5: '250m',
       6: '500m', 7: '1km', 8: '2km', 9: '4km', 10: '8km',
       11: '16km', 12: '32km', 13: '64km', 14: '128km',
     };
-    scaleRef.current.textContent = `축척: ${scaleMap[level] || `레벨 ${level}`}`;
+    setScaleText(`축척: ${scaleMap[level] || `레벨 ${level}`}`);
   }, []);
 
   const handleZoomIn = useCallback(() => {
@@ -170,7 +172,7 @@ const KakaoMap = ({ school, grade, selectedPlace, onPlaceSelect, selectedContent
 
     const schoolMarker = new window.kakao.maps.Marker({ position: center, map: currentMap });
     const schoolInfo = new window.kakao.maps.InfoWindow({
-      content: `<div style="padding:8px 12px;font-size:13px;font-weight:bold;white-space:nowrap;">🏫 ${school.name}</div>`,
+      content: `<div style="padding:8px 12px;font-size:13px;font-weight:bold;white-space:nowrap;">🏫 ${escapeHtml(school.name)}</div>`,
     });
     schoolInfo.open(currentMap, schoolMarker);
 
@@ -319,7 +321,7 @@ const KakaoMap = ({ school, grade, selectedPlace, onPlaceSelect, selectedContent
           transition:all 0.3s cubic-bezier(0.34,1.56,0.64,1);
           border:${isSelected ? '2px solid white' : 'none'};
           z-index:${isSelected ? '100' : '1'};
-        ">${icon} ${place.name}</div>`;
+        ">${icon} ${escapeHtml(place.name)}</div>`;
 
         const overlay = new window.kakao.maps.CustomOverlay({
           position, content: el, yAnchor: 1.3,
@@ -349,7 +351,7 @@ const KakaoMap = ({ school, grade, selectedPlace, onPlaceSelect, selectedContent
             box-shadow:0 2px 8px rgba(0,0,0,0.2);
             transform:translateX(-50%);
             transition:all 0.3s cubic-bezier(0.34,1.56,0.64,1);
-          ">🏫 ${s.name}</div>`;
+          ">🏫 ${escapeHtml(s.name)}</div>`;
           const overlay = new window.kakao.maps.CustomOverlay({
             position, content: el, yAnchor: 1.3, zIndex: 1, map: mapInstance.current,
           });
@@ -382,7 +384,7 @@ const KakaoMap = ({ school, grade, selectedPlace, onPlaceSelect, selectedContent
           transition:all 0.3s cubic-bezier(0.34,1.56,0.64,1);
           border:${isSelected ? '2px solid white' : 'none'};
           z-index:${isSelected ? '100' : '1'};
-        ">${item.icon || catIcon} ${item.name}</div>`;
+        ">${escapeHtml(item.icon || catIcon)} ${escapeHtml(item.name)}</div>`;
 
         const overlay = new window.kakao.maps.CustomOverlay({
           position, content: el, yAnchor: 1.3,
@@ -489,10 +491,9 @@ const KakaoMap = ({ school, grade, selectedPlace, onPlaceSelect, selectedContent
       {/* Scale indicator - left bottom, above mobile bottom bar */}
       {!isZooming && (
         <div
-          ref={scaleRef}
           className="absolute bottom-16 md:bottom-4 left-2 bg-card/90 backdrop-blur-sm text-foreground text-[10px] md:text-xs font-medium px-2 md:px-3 py-1 md:py-1.5 rounded-lg border shadow-sm z-10"
         >
-          축척: ...
+          {scaleText}
         </div>
       )}
     </div>

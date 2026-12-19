@@ -1,4 +1,5 @@
 import { MapContent, contentCategoryColors, contentCategoryIcons, contentCategoryLabels } from '@/data/content';
+import { safeUrl } from '@/lib/adminValidation';
 import { getRoadViewUrl } from '@/data/places';
 import { X, ExternalLink, Youtube, Eye, MapPin, Star, AlertTriangle, Send } from 'lucide-react';
 import { useState } from 'react';
@@ -117,9 +118,9 @@ const ContentCard = ({ content, onClose, isFavorite, onToggleFavorite }: Content
           className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium bg-muted text-muted-foreground hover:bg-muted/80 transition-colors">
           <MapPin size={13} />지도
         </a>
-        {content.referenceUrl && (
+        {safeUrl(content.referenceUrl) && (
           <a
-            href={content.referenceUrl}
+            href={safeUrl(content.referenceUrl)}
             target="_blank"
             rel="noopener noreferrer"
             className="flex items-center gap-1.5 text-xs font-medium px-3 py-2 rounded-lg border bg-muted/30 hover:bg-muted/60 transition-colors"
@@ -129,9 +130,9 @@ const ContentCard = ({ content, onClose, isFavorite, onToggleFavorite }: Content
             관련 사이트
           </a>
         )}
-        {content.youtubeUrl && (
+        {safeUrl(content.youtubeUrl) && (
           <a
-            href={content.youtubeUrl}
+            href={safeUrl(content.youtubeUrl)}
             target="_blank"
             rel="noopener noreferrer"
             className="flex items-center gap-1.5 text-xs font-medium px-3 py-2 rounded-lg bg-red-500/10 text-red-600 hover:bg-red-500/20 transition-colors"

@@ -105,7 +105,7 @@ const RoadViewModal = ({ lat, lng, name, onClose }: RoadViewModalProps) => {
           {loading && !error && (
             <div className="absolute inset-0 flex items-center justify-center bg-background/60 backdrop-blur-sm">
               <div className="flex flex-col items-center gap-2 text-muted-foreground">
-                <div className="w-8 h-8 border-3 border-primary/30 border-t-primary rounded-full animate-spin" />
+                <div className="w-8 h-8 border-[3px] border-primary/30 border-t-primary rounded-full animate-spin" />
                 <p className="text-xs">로드뷰를 불러오는 중...</p>
               </div>
             </div>

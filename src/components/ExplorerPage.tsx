@@ -57,18 +57,31 @@ const ExplorerPage = () => {
 
   const { favorites, isFavorite, toggleFavorite, removeFavorite, clearAll, reorder, courseName, setCourseName } = useFavorites();
 
+  // 클라우드 데이터와 방문자 수는 모듈 캐시에 들어가므로, 불러온 뒤 화면을 다시 그리도록 알린다.
+  const [, setDataVersion] = useState(0);
+
   useEffect(() => {
-    loadAllDataFromCloud().then(() => {
-      incrementVisitorCount();
-    });
+    let cancelled = false;
+    loadAllDataFromCloud()
+      .then(() => {
+        if (!cancelled) setDataVersion(v => v + 1);
+        return incrementVisitorCount();
+      })
+      .then(() => { if (!cancelled) setDataVersion(v => v + 1); })
+      .catch(e => console.error('Failed to load initial data', e));
     recordVisit();
+    return () => { cancelled = true; };
   }, []);
 
   useEffect(() => {
     if (!selectedSchool) return;
     const syncSelectedSchool = () => {
       const updatedSchool = getMergedSchoolByName(selectedSchool.name);
-      if (updatedSchool) setSelectedSchool(updatedSchool);
+      if (!updatedSchool) return;
+      // 내용이 같으면 그대로 둔다. (새 객체로 바꾸면 지도가 처음부터 다시 그려진다)
+      const keys = new Set([...Object.keys(selectedSchool), ...Object.keys(updatedSchool)]) as Set<keyof School>;
+      const changed = [...keys].some(k => selectedSchool[k] !== updatedSchool[k]);
+      if (changed) setSelectedSchool(updatedSchool);
     };
     window.addEventListener(SCHOOLS_UPDATED_EVENT, syncSelectedSchool);
     return () => window.removeEventListener(SCHOOLS_UPDATED_EVENT, syncSelectedSchool);
@@ -335,7 +348,7 @@ const ExplorerPage = () => {
               <div className="md:hidden absolute bottom-0 left-0 right-0 z-30 flex flex-col">
                 <div className="bg-card border-t px-2 sm:px-3 py-1.5 flex items-center justify-between gap-1 sm:gap-2 safe-bottom">
                   <button className="back-btn text-xs" onClick={handleReset}>
-                    <Home size={14} /> <span className="hidden xs:inline">처음으로</span><span className="xs:hidden">홈</span>
+                    <Home size={14} /> <span className="hidden min-[400px]:inline">처음으로</span><span className="min-[400px]:hidden">홈</span>
                   </button>
                   <span className="text-xs font-semibold px-2 py-0.5 rounded-full whitespace-nowrap"
                     style={{ backgroundColor: selectedGrade === 3 ? 'hsl(var(--grade-3))' : 'hsl(var(--grade-4))', color: 'white' }}
@@ -382,6 +395,7 @@ const ExplorerPage = () => {
               {!isZooming && selectedContent && (
                 <div className="absolute bottom-14 md:bottom-4 left-1 right-1 sm:left-2 sm:right-2 md:left-4 md:right-auto md:max-w-sm z-20">
                   <ContentCard
+                    key={selectedContent.id}
                     content={selectedContent}
                     onClose={() => setSelectedContent(null)}
                     isFavorite={isFavorite(selectedContent.id)}

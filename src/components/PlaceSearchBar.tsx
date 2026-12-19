@@ -102,11 +102,13 @@ const PlaceSearchBar = ({ grade, onPlaceSelect, onContentSelect, onSchoolSelect 
   };
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Escape') { setOpen(false); return; }
+    // 한글 조합 중의 Enter 는 글자 확정용이므로 선택으로 처리하지 않는다.
+    if (e.nativeEvent.isComposing || e.keyCode === 229) return;
     if (!open || results.length === 0) return;
     if (e.key === 'ArrowDown') { e.preventDefault(); setHighlight(h => Math.min(h + 1, results.length - 1)); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); setHighlight(h => Math.max(h - 1, 0)); }
     else if (e.key === 'Enter') { e.preventDefault(); pick(results[highlight]); }
-    else if (e.key === 'Escape') { setOpen(false); }
   };
 
   // On mobile (sm:hidden breakpoint), show icon-only button until expanded

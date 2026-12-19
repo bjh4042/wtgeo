@@ -11,10 +11,13 @@ import { geojePopulation, gyeongnamPopulation } from "@/data/populationQA";
 
 // Build a compact knowledge base string from local merged data.
 // Keep it small: name + category + address + description (trimmed).
-function buildGrade3Context(): string {
-  const places = getMergedPlacesByGrade(3);
+function buildGrade3Context(placeGrade: 3 | 4 = 3): string {
+  // 4학년 챗봇은 4학년 장소(경남 시·군 장소 포함)도 알아야 한다.
+  const places = placeGrade === 4
+    ? [...getMergedPlacesByGrade(4), ...getMergedPlacesByGrade(3).filter(p => p.grade === 3)]
+    : getMergedPlacesByGrade(3);
   const contents = getMergedContent().filter(
-    (c) => c.grade === 3 || c.grade === "all" || c.grade === undefined,
+    (c) => c.grade === 3 || c.grade === "all" || c.grade === undefined || (placeGrade === 4 && c.grade === 4),
   );
 
   const placeLines = places.map((p) => {
@@ -54,7 +57,7 @@ function buildGrade3Context(): string {
   );
 
   return [
-    "## 거제시 장소 목록",
+    placeGrade === 4 ? "## 장소 목록 (경상남도·거제시)" : "## 거제시 장소 목록",
     ...placeLines,
     "",
     "## 거제시 콘텐츠(옛이야기·지명·국가유산·자연 등)",
@@ -73,7 +76,7 @@ function buildGrade3Context(): string {
 
 function buildGrade4Context(): string {
   const cities = getGyeongnamCities();
-  const g3 = buildGrade3Context();
+  const g3 = buildGrade3Context(4);
 
   const cityLines = cities.map((c) => {
     const highlights = (c.highlights ?? []).slice(0, 6).join(", ");
@@ -115,8 +118,10 @@ function buildGrade4Context(): string {
 export function buildKnowledgeContext(grade: 3 | 4): string {
   const ctx = grade === 3 ? buildGrade3Context() : buildGrade4Context();
   // Safety cap to keep prompt reasonable
+  // 서버(chatbot 함수)가 200,000자를 넘는 지식 데이터를 거절하므로, 생략 표시까지 포함해 그 안에 맞춘다.
   const MAX = 200000;
-  return ctx.length > MAX ? ctx.slice(0, MAX) + "\n...(생략)" : ctx;
+  const TAIL = "\n...(생략)";
+  return ctx.length > MAX ? ctx.slice(0, MAX - TAIL.length) + TAIL : ctx;
 }
 
 export interface ChatTurn {

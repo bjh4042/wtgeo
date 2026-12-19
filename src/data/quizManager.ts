@@ -63,7 +63,12 @@ export function getQuestionsByGrade(grade: '3' | '4'): QuizQuestion[] {
 export async function fetchRandomQuestionsByGrade(grade: '3' | '4', count: number = 10): Promise<QuizQuestion[]> {
   await loadQuizQuestions();
   const all = getQuestionsByGrade(grade);
-  const shuffled = [...all].sort(() => Math.random() - 0.5);
+  // Fisher–Yates: 모든 순서가 같은 확률로 나오도록 섞는다.
+  const shuffled = [...all];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
   return shuffled.slice(0, count);
 }
 
@@ -113,15 +118,11 @@ export async function deleteQuizQuestion(id: string): Promise<boolean> {
 
 export async function bulkInsertQuizQuestions(rows: Omit<QuizRow, 'id'>[]): Promise<number> {
   if (rows.length === 0) return 0;
-  try {
-    const res: any = await adminApi.insert('quiz_questions', rows);
-    await loadQuizQuestions(true);
-    window.dispatchEvent(new Event(QUIZ_UPDATED_EVENT));
-    return res?.data?.length || 0;
-  } catch (error) {
-    console.error('bulkInsert failed', error);
-    return 0;
-  }
+  // 실패하면 예외를 그대로 전달한다. (0개 성공으로 보이지 않도록)
+  const res: any = await adminApi.insert('quiz_questions', rows);
+  await loadQuizQuestions(true);
+  window.dispatchEvent(new Event(QUIZ_UPDATED_EVENT));
+  return res?.data?.length || rows.length;
 }
 
 export async function deleteAllByGrade(grade: '3' | '4'): Promise<boolean> {

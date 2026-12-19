@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect, useRef } from 'react';
+import { escapeHtml } from '@/lib/safeHtml';
 import { Place, PlaceCategory, categoryIcons, categoryColors, categoryLabels, getDistance, getEstimatedTime } from '@/data/places';
 import { School } from '@/data/schools';
 import { getMergedPlacesByGrade } from '@/data/dataManager';
@@ -50,6 +51,8 @@ const RouteExplorer = ({ grade, school, onClose, onPlaceSelect }: RouteExplorerP
 
   const removePlace = (index: number) => {
     setRoutePlaces(prev => prev.filter((_, i) => i !== index));
+    // 마지막 장소를 지우면 지도도 함께 닫는다. (이전 경로가 그대로 남지 않도록)
+    if (routePlaces.length <= 1) setShowInAppMap(false);
   };
 
   const movePlace = (index: number, direction: -1 | 1) => {
@@ -122,7 +125,7 @@ const RouteExplorer = ({ grade, school, onClose, onPlaceSelect }: RouteExplorerP
       el.innerHTML = `
         <div style="display:flex;flex-direction:column;align-items:center;">
           <div style="background:${bg};color:white;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:bold;border:2px solid white;box-shadow:0 2px 4px rgba(0,0,0,0.3);">${label}</div>
-          <div style="background:white;border:1px solid ${bg};color:#333;padding:1px 6px;border-radius:8px;font-size:10px;font-weight:bold;margin-top:2px;white-space:nowrap;box-shadow:0 1px 2px rgba(0,0,0,0.2);">${p.name}</div>
+          <div style="background:white;border:1px solid ${bg};color:#333;padding:1px 6px;border-radius:8px;font-size:10px;font-weight:bold;margin-top:2px;white-space:nowrap;box-shadow:0 1px 2px rgba(0,0,0,0.2);">${escapeHtml(p.name)}</div>
         </div>
       `;
       new window.kakao.maps.CustomOverlay({

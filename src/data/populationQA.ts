@@ -64,6 +64,9 @@ export function hasPopulationIntent(userInput: string): boolean {
   return POP_KEYWORDS.some((k) => q.includes(normalize(k)) || qs.includes(normalizeStrict(k)));
 }
 
+// 접미사를 떼면 다른 뜻과 겹치는 읍·면·동 이름 (시 이름, 방향 표현)
+const AMBIGUOUS_SHORT_NAMES = ["거제", "남부", "동부", "북부", "서부", "중앙"];
+
 // 지역명 별칭 — 원본, 접미사 제거형, 흔한 변형 모두 생성
 function regionAliases(region: string): string[] {
   const aliases = new Set<string>();
@@ -77,12 +80,16 @@ function regionAliases(region: string): string[] {
   aliases.add(s);
 
   // 일반 행정 접미사 제거 (동/면/읍/시/군/구/리)
+  // 단, 줄인 이름이 시 이름이나 방향 표현과 같아지는 경우는 별칭으로 쓰지 않는다.
+  // (거제면 → "거제", 남부면 → "남부" 로 줄이면 "거제시 인구", "경남 남부 인구"에 잘못 답한다)
+  const isTownship = /(동|면|읍|리)$/.test(s);
   const noSuffix = s.replace(/(동|면|읍|시|군|구|리)$/, "");
-  aliases.add(noSuffix);
-
-  // 숫자가 붙은 동네(옥포1동, 옥포2동) → "옥포"까지도 별칭 추가
-  const noDigit = noSuffix.replace(/\d+$/, "");
-  aliases.add(noDigit);
+  const ambiguous = isTownship && AMBIGUOUS_SHORT_NAMES.includes(noSuffix.replace(/\d+$/, ""));
+  if (!ambiguous) {
+    aliases.add(noSuffix);
+    // 숫자가 붙은 동네(옥포1동, 옥포2동) → "옥포"까지도 별칭 추가
+    aliases.add(noSuffix.replace(/\d+$/, ""));
+  }
 
   // 흔한 별칭
   if (region === "창원시") ["창원", "창원특례시"].forEach((a) => aliases.add(a));
@@ -115,13 +122,46 @@ function findByRegion<T extends { region: string }>(list: T[], userInput: string
 }
 
 
-export function findGeojePopulation(userInput: string) {
-  if (!hasPopulationIntent(userInput)) return null;
-  return findByRegion(geojePopulation, userInput);
+/** "가장 많은 동네는?" 같은 비교·순위 질문 — 한 지역의 인구로 바로 답하면 안 된다. */
+export function isPopulationRankingQuestion(userInput: string): boolean {
+  return /(가장|제일|순위|많은|적은|큰|작은|1위|일위|비교)/.test(normalize(userInput));
+}
+
+export function findGeojePopulation(userInput: string): { region: string; population: string; description: string } | null {
+  if (!hasPopulationIntent(userInput) || isPopulationRankingQuestion(userInput)) return null;
+  const local = findByRegion(geojePopulation, userInput);
+  if (local) {
+    // "옥포동"처럼 번호 없이 물으면 옥포1동·옥포2동을 함께 알려준다.
+    const base = local.region.replace(/\d+동$/, "");
+    if (base !== local.region && !/\d/.test(userInput)) {
+      const siblings = geojePopulation.filter((p) => p.region.replace(/\d+동$/, "") === base && /\d+동$/.test(p.region));
+      if (siblings.length > 1) {
+        const names = siblings.map((s) => s.region).sort();
+        return {
+          region: names.join("·"),
+          population: siblings
+            .slice()
+            .sort((a, b) => a.region.localeCompare(b.region))
+            .map((s) => `${s.region} ${s.population}`)
+            .join(", "),
+          description: `${base}동은 ${names.join("과 ")}으로 나뉘어 있어. 더 궁금한 동네 이름을 번호까지 붙여서 물어봐 줘!`,
+        };
+      }
+    }
+    return local;
+  }
+  // 동·면 이름이 없고 "거제시/거제/거제도"만 있으면 거제시 전체 인구로 답한다.
+  if (/거제(시|도)?/.test(normalize(userInput))) {
+    const city = gyeongnamPopulation.find((p) => p.region === "거제시");
+    if (city) {
+      return { region: city.region, population: city.population, description: `${city.base_date}이야. ${city.description}` };
+    }
+  }
+  return null;
 }
 
 export function findGyeongnamPopulation(userInput: string) {
-  if (!hasPopulationIntent(userInput)) return null;
+  if (!hasPopulationIntent(userInput) || isPopulationRankingQuestion(userInput)) return null;
   return findByRegion(gyeongnamPopulation, userInput);
 }
 
