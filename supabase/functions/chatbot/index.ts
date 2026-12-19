@@ -1,6 +1,6 @@
 // Chatbot edge function — proxies to Lovable AI Gateway.
 // Uses provided context (places/content/gyeongnam) as the only knowledge source.
-import { containsBlockedWord, BLOCKED_WORD_MESSAGE_CHAT } from "../_shared/contentFilter.ts";
+import { containsBlockedWord, containsPersonalInfo, BLOCKED_WORD_MESSAGE_CHAT, PERSONAL_INFO_MESSAGE } from "../_shared/contentFilter.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -121,6 +121,10 @@ Deno.serve(async (req) => {
     // 금칙어 검사는 화면에서도 하지만, 화면을 거치지 않은 요청도 걸러야 한다.
     if (containsBlockedWord(messages[messages.length - 1].content)) {
       return json({ text: BLOCKED_WORD_MESSAGE_CHAT, followups: [] });
+    }
+    // 대화 기록까지 함께 AI 로 넘어가므로 모든 질문을 본다.
+    if (messages.some((m) => m.role === "user" && containsPersonalInfo(m.content))) {
+      return json({ text: PERSONAL_INFO_MESSAGE, followups: [] });
     }
 
 

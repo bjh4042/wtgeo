@@ -4,7 +4,7 @@ import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useModalBehavior } from '@/hooks/useModalBehavior';
 import { categoryLabels, PlaceCategory } from '@/data/places';
-import { validateStudentText } from '@/lib/contentFilter';
+import { containsPersonalInfo, validateStudentText } from '@/lib/contentFilter';
 
 interface PlaceRequestModalProps {
   onClose: () => void;
@@ -66,6 +66,8 @@ const PlaceRequestModal = ({ onClose }: PlaceRequestModalProps) => {
     const phoneValue = phone.trim();
     if (phoneValue && !/^[0-9+\-()\s.]{1,30}$/.test(phoneValue)) {
       next.phone = '숫자와 - + ( ) 만 사용해 30자 이하로 입력해 주세요.';
+    } else if (containsPersonalInfo(phoneValue)) {
+      next.phone = '휴대전화 번호 말고 장소의 대표 전화번호를 적어 주세요.';
     }
     const descCheck = validateStudentText(description, { label: '추가 설명', max: 300 });
     if (!descCheck.ok) next.description = descCheck.message!;
@@ -193,7 +195,7 @@ const PlaceRequestModal = ({ onClose }: PlaceRequestModalProps) => {
                 {errors.description && <p id="pr-desc-err" className="text-xs text-destructive mt-1">{errors.description}</p>}
               </div>
 
-              <p className="text-xs text-muted-foreground">※ 신청하는 사람의 이름이나 연락처는 받지 않아요.</p>
+              <p className="text-xs text-muted-foreground">※ 신청하는 사람의 이름이나 연락처는 받지 않아요. 설명에도 쓰지 마세요.</p>
 
               <div className="flex gap-2 pt-1 pb-1">
                 <button onClick={onClose} className="flex-1 px-3 py-2.5 rounded-lg bg-muted text-foreground text-sm font-bold cursor-pointer">취소</button>

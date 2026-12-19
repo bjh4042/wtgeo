@@ -4,6 +4,7 @@ import { TextSize } from '@/lib/studentStore';
 import { useState, useEffect } from 'react';
 import { getSiteInfo } from '@/data/dataManager';
 import { SiteInfo } from './AdminPanel';
+import { CHANGELOG, newerVersion } from '@/data/changelog';
 
 interface AppHeaderProps {
   schoolName?: string;
@@ -12,10 +13,11 @@ interface AppHeaderProps {
   onTextSizeChange: (size: TextSize) => void;
   onSourcesOpen?: () => void;
   onInfoOpen?: () => void;
+  onPrivacyOpen: () => void;
   onAdminOpen?: () => void;
 }
 
-const AppHeader = ({ schoolName, onGuideOpen, textSize, onTextSizeChange, onSourcesOpen, onInfoOpen, onAdminOpen }: AppHeaderProps) => {
+const AppHeader = ({ schoolName, onGuideOpen, textSize, onTextSizeChange, onSourcesOpen, onInfoOpen, onPrivacyOpen, onAdminOpen }: AppHeaderProps) => {
   const [showAbout, setShowAbout] = useState(false);
   const [aboutTab, setAboutTab] = useState<'site' | 'dev'>('site');
   const [siteInfo, setSiteInfo] = useState<SiteInfo | null>(null);
@@ -84,7 +86,7 @@ const AppHeader = ({ schoolName, onGuideOpen, textSize, onTextSizeChange, onSour
       {/* 웹사이트/개발자 정보 */}
       {showAbout && siteInfo && (
         <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50" onClick={() => setShowAbout(false)}>
-          <div className="bg-card rounded-2xl p-6 max-w-md mx-4 shadow-2xl animate-scale-in" onClick={e => e.stopPropagation()}>
+          <div className="bg-card rounded-2xl p-6 max-w-md mx-4 max-h-[calc(100dvh-2rem)] overflow-y-auto shadow-2xl animate-scale-in" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-xl font-bold text-foreground">안내 사항</h2>
               <button onClick={() => setShowAbout(false)} aria-label="안내 사항 닫기" className="text-muted-foreground hover:text-foreground cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"><X size={22} /></button>
@@ -111,12 +113,22 @@ const AppHeader = ({ schoolName, onGuideOpen, textSize, onTextSizeChange, onSour
             {aboutTab === 'site' ? (
               <div className="space-y-3 text-sm">
                 <div className="flex justify-between"><span className="font-semibold text-foreground">서비스 명:</span><span className="text-muted-foreground">{siteInfo.serviceName}</span></div>
-                <div className="flex justify-between"><span className="font-semibold text-foreground">버전:</span><span className="text-muted-foreground">{siteInfo.version}</span></div>
+                <div className="flex justify-between"><span className="font-semibold text-foreground">버전:</span><span className="text-muted-foreground">{newerVersion(siteInfo.version, CHANGELOG[0].version)}</span></div>
                 <div className="flex justify-between"><span className="font-semibold text-foreground">개발 도구:</span><span className="text-muted-foreground">{siteInfo.devTool}</span></div>
                 <div className="flex justify-between"><span className="font-semibold text-foreground">사용 도구:</span><span className="text-muted-foreground">{siteInfo.mapApi}</span></div>
                 <div className="flex justify-between"><span className="font-semibold text-foreground">자료 출처:</span><span className="text-muted-foreground">{siteInfo.dataSource}</span></div>
                 <hr className="border-border" />
                 <p className="leading-relaxed text-muted-foreground">{siteInfo.siteNotice}</p>
+                <button type="button" onClick={() => { setShowAbout(false); onPrivacyOpen(); }} className="btn-soft w-full justify-center">개인정보 처리방침</button>
+                <details>
+                  <summary className="cursor-pointer py-2 font-semibold text-foreground">버전 내역</summary>
+                  {CHANGELOG.map((r) => (
+                    <div key={r.version} className="mt-1 text-muted-foreground">
+                      <p className="font-semibold text-foreground">{r.version} ({r.date})</p>
+                      <ul className="list-disc pl-5">{r.changes.map((c) => <li key={c}>{c}</li>)}</ul>
+                    </div>
+                  ))}
+                </details>
               </div>
             ) : (
               <div className="space-y-3 text-sm">

@@ -1246,7 +1246,7 @@ export const places: Place[] = [
     id: 'p4-culture-jinjucastle', name: '진주성', category: 'culture',
     description: '남강 옆에 있는 성이에요. 임진왜란 때 김시민 장군과 백성들이 힘을 모아 일본군을 막아 냈어요. 논개 이야기도 전해요.',
     address: '경상남도 진주시 남강로 626', lat: 35.188542, lng: 128.077812, grade: 4,
-    referenceUrl: 'http://jinjucastle.or.kr',
+    referenceUrl: 'https://www.heritage.go.kr/heri/cul/culSelectDetail.do?ccbaCpno=1333801180000',
   },
   {
     id: 'p4-culture-surowangreung', name: '수로왕릉', category: 'culture',

@@ -1,22 +1,20 @@
 import { supabase } from "@/integrations/supabase/client";
 
-const ADMIN_PW_KEY = "geoje-admin-pw";
+// 비밀번호는 이 변수에만 둔다. 브라우저 저장소에 쓰지 않으므로 새로 고치거나 탭을 닫으면 사라진다.
+let adminPassword: string | null = null;
+
+// 예전 버전이 sessionStorage 에 남긴 값을 지운다.
+try { sessionStorage.removeItem("geoje-admin-pw"); } catch { /* 저장소를 쓸 수 없는 환경 */ }
 
 export function setAdminPassword(pw: string) {
-  try { sessionStorage.setItem(ADMIN_PW_KEY, pw); } catch {}
-}
-export function getAdminPassword(): string | null {
-  try { return sessionStorage.getItem(ADMIN_PW_KEY); } catch { return null; }
+  adminPassword = pw;
 }
 export function clearAdminPassword() {
-  try { sessionStorage.removeItem(ADMIN_PW_KEY); } catch {}
-}
-export function isAdminAuthenticated(): boolean {
-  return !!getAdminPassword();
+  adminPassword = null;
 }
 
 async function call(action: string, params: Record<string, unknown> = {}) {
-  const password = getAdminPassword();
+  const password = adminPassword;
   if (!password) throw new Error("관리자 인증이 필요합니다.");
   const { data, error } = await supabase.functions.invoke("admin-action", {
     body: { password, action, ...params },
@@ -26,15 +24,20 @@ async function call(action: string, params: Record<string, unknown> = {}) {
   return data;
 }
 
-export async function verifyAdminPassword(pw: string): Promise<boolean> {
+export type VerifyResult = "ok" | "wrong" | "locked" | "failed";
+
+export async function verifyAdminPassword(pw: string): Promise<VerifyResult> {
   try {
     const { data, error } = await supabase.functions.invoke("admin-action", {
       body: { password: pw, action: "verify" },
     });
-    if (error) return false;
-    return !!(data && (data as any).ok);
+    if (error) {
+      const status = (error as { context?: { status?: number } }).context?.status;
+      return status === 401 ? "wrong" : status === 429 ? "locked" : "failed";
+    }
+    return (data as { ok?: boolean } | null)?.ok ? "ok" : "failed";
   } catch {
-    return false;
+    return "failed";
   }
 }
 

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { MessageCircle, X, Send, Loader2 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import { askChatbot, SUGGESTED_QUESTIONS, type ChatTurn } from "@/lib/chatbotService";
-import { containsBlockedWord, BLOCKED_WORD_MESSAGE_CHAT } from "@/lib/contentFilter";
+import { containsBlockedWord, containsPersonalInfo, BLOCKED_WORD_MESSAGE_CHAT, PERSONAL_INFO_MESSAGE } from "@/lib/contentFilter";
 import { findSchoolInfo, getSchoolFacts } from "@/data/schoolQA";
 import {
   findGeojePopulation,
@@ -51,6 +51,11 @@ const ChatBot = ({ grade, cardOpen }: ChatBotProps) => {
     setError(null);
     if (q.length > 500) {
       setError("질문이 너무 길어요. 조금 짧게 적어 주세요.");
+      return;
+    }
+    // 질문은 외부 AI 로 넘어간다. 연락처가 들어 있으면 보내지도, 대화에 남기지도 않는다.
+    if (containsPersonalInfo(q)) {
+      setError(PERSONAL_INFO_MESSAGE);
       return;
     }
     if (containsBlockedWord(q)) {
@@ -348,8 +353,9 @@ const ChatBot = ({ grade, cardOpen }: ChatBotProps) => {
             );
           })()}
 
+          <p className="border-t px-3 pt-2 text-xs text-muted-foreground">질문은 AI 회사로 보내져요. 이름이나 전화번호는 쓰지 마세요.</p>
           {/* Composer */}
-          <form onSubmit={onSubmit} className="border-t p-2 flex items-end gap-2 md:rounded-b-2xl">
+          <form onSubmit={onSubmit} className="p-2 flex items-end gap-2 md:rounded-b-2xl">
             <textarea
               ref={inputRef}
               value={input}

@@ -5,6 +5,7 @@ import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { safeUrl } from '@/lib/adminValidation';
 import { supabase } from '@/integrations/supabase/client';
+import { containsPersonalInfo, PERSONAL_INFO_MESSAGE } from '@/lib/contentFilter';
 import { toast } from 'sonner';
 import RoadViewModal from './RoadViewModal';
 import GlossaryText from './GlossaryText';
@@ -42,6 +43,7 @@ const PlaceCard = ({ place, school, onClose, isFavorite, onToggleFavorite }: Pla
 
   const handleReport = async () => {
     if (!reportMsg.trim()) return;
+    if (containsPersonalInfo(reportMsg)) { toast.error(PERSONAL_INFO_MESSAGE); return; }
     setSending(true);
     const { error } = await supabase.from('error_reports').insert({
       place_id: place.id,
@@ -183,8 +185,9 @@ const PlaceCard = ({ place, school, onClose, isFavorite, onToggleFavorite }: Pla
           </button>
         ) : (
           <div className="space-y-1.5">
-            <textarea value={reportMsg} onChange={e => setReportMsg(e.target.value)} placeholder="어떤 오류가 있나요? (예: 주소가 잘못됨, 사진이 다름)" rows={2}
+            <textarea value={reportMsg} onChange={e => setReportMsg(e.target.value)} placeholder="어떤 오류가 있나요? (예: 주소가 잘못됨, 사진이 다름)" rows={2} maxLength={1000}
               className="w-full px-2.5 py-1.5 rounded-lg border bg-background text-foreground text-xs resize-none focus:outline-none focus:ring-1 focus:ring-destructive" />
+            <p className="text-xs text-muted-foreground">이름이나 전화번호는 쓰지 마세요.</p>
             <div className="flex gap-1.5">
               <button onClick={handleReport} disabled={!reportMsg.trim() || sending}
                 className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-destructive text-destructive-foreground hover:opacity-90 cursor-pointer disabled:opacity-50">

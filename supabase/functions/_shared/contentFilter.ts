@@ -401,6 +401,21 @@ export function containsExecutableString(text: string): boolean {
   return DANGEROUS.some((re) => re.test(text || ""));
 }
 
+/** 휴대전화 번호 · 이메일 · 주민등록번호 모양. 학교·장소의 일반 전화(055-…)는 막지 않는다. */
+const PERSONAL = [
+  /(?<!\d)01[016789][-.\s]?\d{3,4}[-.\s]?\d{4}(?!\d)/,
+  /[\w.+-]+@[\w-]+\.[\w.]+/,
+  /(?<!\d)\d{6}[-\s]?[1-8]\d{6}(?!\d)/,
+];
+
+/** 사람을 알아볼 수 있는 번호나 주소가 들어 있는지 본다. 이름은 가려낼 수 없어 화면 안내로 알린다. */
+export function containsPersonalInfo(text: string): boolean {
+  return PERSONAL.some((re) => re.test(text || ""));
+}
+
+export const PERSONAL_INFO_MESSAGE =
+  "휴대전화 번호나 이메일은 적지 말아 주세요. 지우고 다시 보내 주세요.";
+
 export const BLOCKED_WORD_MESSAGE_FORM =
   "사용하기 어려운 표현이 포함되어 있어요. 다른 표현으로 바꿔 주세요.";
 export const BLOCKED_WORD_MESSAGE_CHAT =
@@ -424,6 +439,9 @@ export function validateStudentText(text: string, rule: StudentTextRule): Valida
   }
   if (containsBlockedWord(value)) {
     return { ok: false, value, message: BLOCKED_WORD_MESSAGE_FORM };
+  }
+  if (containsPersonalInfo(value)) {
+    return { ok: false, value, message: PERSONAL_INFO_MESSAGE };
   }
   return { ok: true, value };
 }

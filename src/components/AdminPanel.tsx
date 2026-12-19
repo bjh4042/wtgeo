@@ -109,7 +109,7 @@ const AdminPanel = ({ isOpen, onClose }: AdminPanelProps) => {
   const [password, setPassword] = useState('');
   const [notice, setNotice] = useState('');
   const [currentNotice, setCurrentNotice] = useState<string | null>(null);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState('');
   const [activeTab, setActiveTab] = useState<AdminTab>('notice');
   const [editingPlace, setEditingPlace] = useState<EditablePlace | null>(null);
   const [editingContent, setEditingContent] = useState<EditableContent | null>(null);
@@ -263,13 +263,23 @@ const AdminPanel = ({ isOpen, onClose }: AdminPanelProps) => {
   useEffect(() => {
     setCurrentNotice(getNotice());
     setSiteInfo(getSiteInfo() as SiteInfo);
+    // 관리자 창이 어떤 방법으로 닫히든 비밀번호를 지운다.
+    return clearAdminPassword;
   }, []);
 
+  const handleLogout = () => {
+    clearAdminPassword();
+    setIsAdmin(false);
+    setPassword('');
+    onClose();
+  };
+
   const handleLogin = async () => {
-    const ok = await verifyAdminPassword(password);
-    if (ok) {
+    const result = await verifyAdminPassword(password);
+    if (result === 'ok') {
       setAdminPassword(password);
-      setIsAdmin(true); setError(false);
+      setPassword('');
+      setIsAdmin(true); setError('');
       loadReports();
       loadAllDataFromCloud().then(() => {
         loadGyeongnamEditsFromCloud();
@@ -279,7 +289,13 @@ const AdminPanel = ({ isOpen, onClose }: AdminPanelProps) => {
         setNotice(nx ?? '');
         setSiteInfo(getSiteInfo() as SiteInfo);
       });
-    } else { setError(true); }
+    } else {
+      setError({
+        wrong: '비밀번호가 올바르지 않습니다.',
+        locked: '여러 번 틀려서 잠시 막혔어요. 10분 뒤에 다시 시도해 주세요.',
+        failed: '확인하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.',
+      }[result]);
+    }
   };
 
   const handleSaveNotice = async () => {
@@ -554,12 +570,12 @@ const AdminPanel = ({ isOpen, onClose }: AdminPanelProps) => {
         <div className="bg-card rounded-2xl p-6 max-w-sm mx-4 shadow-2xl w-full" onClick={e => e.stopPropagation()}>
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-lg font-bold text-foreground">🔐 관리자 로그인</h3>
-            <button onClick={() => { onClose(); setError(false); setPassword(''); }} className="text-muted-foreground hover:text-foreground cursor-pointer"><X size={20} /></button>
+            <button onClick={() => { onClose(); setError(''); setPassword(''); }} aria-label="관리자 로그인 닫기" className="text-muted-foreground hover:text-foreground cursor-pointer"><X size={20} /></button>
           </div>
           <div className="space-y-3">
-            <input type="password" value={password} onChange={e => { setPassword(e.target.value); setError(false); }} onKeyDown={e => e.key === 'Enter' && handleLogin()} placeholder="비밀번호 입력"
+            <input type="password" value={password} onChange={e => { setPassword(e.target.value); setError(''); }} autoComplete="off" aria-label="관리자 비밀번호" onKeyDown={e => e.key === 'Enter' && handleLogin()} placeholder="비밀번호 입력"
               className="w-full px-4 py-2.5 rounded-lg border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary" />
-            {error && <p className="text-xs text-destructive">비밀번호가 올바르지 않습니다.</p>}
+            {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
             <button onClick={handleLogin} className="w-full px-4 py-2.5 rounded-lg bg-primary text-primary-foreground font-medium text-sm hover:opacity-90 transition-opacity cursor-pointer">로그인</button>
           </div>
         </div>
@@ -589,7 +605,7 @@ const AdminPanel = ({ isOpen, onClose }: AdminPanelProps) => {
       <div className="bg-card rounded-2xl p-4 md:p-5 max-w-3xl mx-2 md:mx-4 shadow-2xl w-full max-h-[90vh] overflow-auto" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-3">
           <h3 className="text-base md:text-lg font-bold text-foreground">⚙️ 관리자 패널</h3>
-          <button onClick={() => { setIsAdmin(false); onClose(); }} className="text-muted-foreground hover:text-foreground cursor-pointer"><X size={20} /></button>
+          <button onClick={handleLogout} className="flex items-center gap-1 rounded-lg bg-muted px-3 py-1.5 text-sm font-bold text-foreground hover:bg-muted/80 cursor-pointer"><X size={16} />로그아웃하고 닫기</button>
         </div>
 
         {/* Tabs */}

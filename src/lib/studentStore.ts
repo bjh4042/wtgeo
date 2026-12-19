@@ -81,6 +81,13 @@ export function resetStudentRecords(): void {
   window.dispatchEvent(new Event(RECORDS_RESET_EVENT));
 }
 
+/** 이 앱이 이 기기에 남긴 것을 모두 지운다. 화면에 남은 값까지 없애려면 이어서 새로 고쳐야 한다. */
+export function clearDeviceData(): void {
+  try {
+    Object.keys(localStorage).filter((k) => /^(geoje|wtgeo)-/.test(k)).forEach((k) => localStorage.removeItem(k));
+  } catch { /* 저장소를 쓸 수 없는 환경 */ }
+}
+
 export interface LessonLink { school: string; grade: 3 | 4; activity?: string }
 
 export function buildLessonUrl(origin: string, link: LessonLink): string {

@@ -26,6 +26,7 @@ import ChatBot from '@/components/ChatBot';
 import { useFavorites } from '@/hooks/useFavorites';
 import PlaceList from '@/components/PlaceList';
 import ModalShell from '@/components/ModalShell';
+import PrivacyPolicy from '@/components/PrivacyPolicy';
 import ActivityHub from '@/components/ActivityHub';
 import MyRecords from '@/components/MyRecords';
 import WelcomeGuide from '@/components/WelcomeGuide';
@@ -82,6 +83,7 @@ const ExplorerPage = () => {
   const [textSize, setTextSize] = useState(getTextSize);
   useEffect(() => { applyTextSize(textSize); }, [textSize]);
   const [showAdmin, setShowAdmin] = useState(false);
+  const [showPrivacy, setShowPrivacy] = useState(false);
   const [grade4VisibleIds, setGrade4VisibleIds] = useState<Set<string> | null>(null);
   const [focusLocation, setFocusLocation] = useState<{ lat: number; lng: number; key: string } | null>(null);
 
@@ -289,11 +291,13 @@ const ExplorerPage = () => {
           onTextSizeChange={setTextSize}
           onGuideOpen={step === 'explore' ? () => setPanel('guide') : undefined}
           onSourcesOpen={step === 'explore' ? () => setShowSources(true) : undefined}
+          onPrivacyOpen={() => setShowPrivacy(true)}
           onAdminOpen={() => setShowAdmin(true)}
         />
       )}
 
       <NoticePopup />
+      {showPrivacy && <PrivacyPolicy onClose={() => setShowPrivacy(false)} />}
       {showQuiz && (
         <QuizPopup
           onClose={() => setShowQuiz(false)}
@@ -502,7 +506,8 @@ const ExplorerPage = () => {
 
       {/* Footer */}
       {step !== 'explore' && (
-        <footer className="text-center py-2 md:py-3 text-xs md:text-xs text-muted-foreground space-y-0.5">
+        <footer className="text-center pb-2 md:pb-3 text-xs md:text-xs text-muted-foreground">
+          <button type="button" onClick={() => setShowPrivacy(true)} className="min-h-[2.75rem] px-3 text-sm font-bold underline underline-offset-4 hover:text-foreground cursor-pointer">개인정보 처리방침</button>
           <div className="flex items-center justify-center gap-2 flex-wrap">
             <span>© 2025 수박쌤. 원작: 인디스쿨 니카쌤</span>
             <span className="text-muted-foreground/30">|</span>

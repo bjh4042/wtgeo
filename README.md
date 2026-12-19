@@ -85,6 +85,15 @@ supabase/            edge functions, config
 
 ---
 
+## 개인정보와 보안 설정
+
+- **처리방침 내용**: `src/data/privacyPolicy.ts`. 개인정보 보호책임자와 보유기간은 `POLICY_DECISIONS` 에 적습니다. 비워 두면 화면에 "아직 정하지 않았어요" 로 나옵니다.
+- **외부 연결 허용 목록(CSP)**: `csp.ts`. 새 외부 서비스를 붙이면 주소를 더하고 처리방침도 고칩니다. 빌드 결과에만 들어갑니다.
+- **관리자 비밀번호**: Edge Function 비밀값 `ADMIN_PASSWORD` 에만 둡니다. 코드나 커밋에 적지 않습니다.
+- **버전 내역**: `src/data/changelog.ts`. 기능을 바꾸면 맨 위에 항목을 더합니다.
+
+---
+
 ## 트러블슈팅
 
 - **지도가 빈 화면**: Kakao Developers 콘솔에 `http://localhost:8080` 도메인을 등록했는지, `VITE_KAKAO_API_KEY` 가 본인 키로 설정되었는지 확인하세요.
