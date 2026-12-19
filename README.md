@@ -89,6 +89,7 @@ supabase/            edge functions, config
 
 - **처리방침 내용**: `src/data/privacyPolicy.ts`. 개인정보 보호책임자와 보유기간은 `POLICY_DECISIONS` 에 적습니다. 비워 두면 화면에 "아직 정하지 않았어요" 로 나옵니다.
 - **외부 연결 허용 목록(CSP)**: `csp.ts`. 새 외부 서비스를 붙이면 주소를 더하고 처리방침도 고칩니다. 빌드 결과에만 들어갑니다.
+- **길 찾기 키**: Edge Function 비밀값 `KAKAO_REST_API_KEY` 에 카카오디벨로퍼스의 REST API 키를 넣습니다. 없으면 OSRM 으로 어림합니다.
 - **관리자 비밀번호**: Edge Function 비밀값 `ADMIN_PASSWORD` 에만 둡니다. 코드나 커밋에 적지 않습니다.
 - **버전 내역**: `src/data/changelog.ts`. 기능을 바꾸면 맨 위에 항목을 더합니다.
 

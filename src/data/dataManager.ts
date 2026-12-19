@@ -37,6 +37,8 @@ let customPlacesCache: Place[] = [];
 let contentEditsCache: Record<string, Partial<MapContent>> = {};
 let customContentCache: MapContent[] = [];
 let schoolEditsCache: Record<number, Partial<School>> = {};
+/** 관리자가 고쳐 둔 학교 전화번호. 공개 권한으로는 읽을 수 없어 관리자로 들어온 뒤에만 채운다. */
+let schoolPhonesCache: Record<number, string> | null = null;
 let deletedPlaceIdsCache: string[] = [];
 let siteSettingsCache: Record<string, any> = {};
 
@@ -253,7 +255,8 @@ export async function loadAllDataFromCloud(): Promise<void> {
         if (row.address) edit.address = row.address;
         if (row.lat != null) edit.lat = Number(row.lat);
         if (row.lng != null) edit.lng = Number(row.lng);
-        if (row.phone != null) edit.phone = row.phone;
+        const phone = schoolPhonesCache?.[row.school_index];
+        if (phone != null) edit.phone = phone;
         if (row.district) edit.district = row.district;
         if (row.website != null) edit.website = row.website;
         edits[row.school_index] = edit;
@@ -563,14 +566,29 @@ export function getMergedSchoolByName(name: string): School | null {
   return defaultIndex >= 0 ? mergedSchools[defaultIndex] : null;
 }
 
+/** 관리자로 들어온 뒤 고쳐 둔 전화번호를 불러온다. */
+export async function loadSchoolPhones(): Promise<void> {
+  const res = await adminApi.select('school_edits', { columns: 'school_index, phone' }) as { data?: { school_index: number; phone: string | null }[] };
+  if (!res?.data) throw new Error('학교 전화번호를 불러오지 못했습니다.');
+  const phones: Record<number, string> = {};
+  for (const row of res.data) if (row.phone != null) phones[row.school_index] = row.phone;
+  schoolPhonesCache = phones;
+  const next = { ...schoolEditsCache };
+  for (const [i, phone] of Object.entries(phones)) next[Number(i)] = { ...next[Number(i)], phone };
+  schoolEditsCache = next;
+  window.dispatchEvent(new Event(SCHOOLS_UPDATED_EVENT));
+}
+
 export async function saveSchoolEdit(index: number, edit: Partial<School>): Promise<void> {
   const merged: Partial<School> = { ...schoolEditsCache[index], ...edit };
+  // 고쳐 둔 번호를 불러오지 못했으면 화면의 번호는 기본값이다. 직접 바꾼 때가 아니면 저장하지 않아 DB 값을 지킨다.
+  const keepPhone = !schoolPhonesCache && (edit.phone ?? '') === (getMergedSchools()[index]?.phone ?? '');
   const row: any = { school_index: index, updated_at: new Date().toISOString() };
   if (merged.name) row.name = merged.name;
   if (merged.address) row.address = merged.address;
   if (merged.lat != null) row.lat = merged.lat;
   if (merged.lng != null) row.lng = merged.lng;
-  setClearable(row, 'phone', merged, 'phone');
+  if (!keepPhone) setClearable(row, 'phone', merged, 'phone');
   if (merged.district) row.district = merged.district;
   setClearable(row, 'website', merged, 'website');
 
@@ -580,6 +598,7 @@ export async function saveSchoolEdit(index: number, edit: Partial<School>): Prom
     console.error('Failed to save school edit:', e);
     throw e;
   }
+  if (schoolPhonesCache && 'phone' in merged) schoolPhonesCache = { ...schoolPhonesCache, [index]: merged.phone ?? '' };
   schoolEditsCache = { ...schoolEditsCache, [index]: merged };
   persistLocal('geoje-school-edits', schoolEditsCache);
   window.dispatchEvent(new Event(SCHOOLS_UPDATED_EVENT));

@@ -1,11 +1,12 @@
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { escapeHtml } from '@/lib/safeHtml';
-import { Place, PlaceCategory, categoryIcons, categoryColors, categoryLabels, getDistance, getEstimatedTime } from '@/data/places';
+import { Place, PlaceCategory, categoryIcons, categoryColors, categoryLabels, getDistance } from '@/data/places';
 import { School } from '@/data/schools';
 import { getMergedPlacesByGrade } from '@/data/dataManager';
 import { X, Plus, Trash2, Route, ChevronUp, ChevronDown, Map as MapIcon } from 'lucide-react';
 import { useModalBehavior } from '@/hooks/useModalBehavior';
 import EmptyState from '@/components/EmptyState';
+import { findRoutes, formatDistance, formatDuration, MAX_ROUTE_PLACES, ROUTE_OPTIONS, RouteOption, RouteResult } from '@/lib/roadRoute';
 
 interface RouteExplorerProps {
   grade: 3 | 4;
@@ -16,6 +17,12 @@ interface RouteExplorerProps {
 
 const allCategories: PlaceCategory[] = ['tourism', 'nature', 'culture', 'public', 'experience', 'market'];
 
+// 구간마다 다른 색
+const segmentColors = ['#FF6B35', '#3B82F6', '#22C55E', '#A855F7', '#EAB308', '#EC4899', '#06B6D4', '#F97316', '#8B5CF6', '#10B981'];
+
+/** 찻길 끝에서 장소까지 이만큼(미터) 넘게 떨어져 있으면 따로 알려 준다. */
+const FAR_FROM_ROAD = 300;
+
 const RouteExplorer = ({ grade, school, onClose, onPlaceSelect }: RouteExplorerProps) => {
   const [routePlaces, setRoutePlaces] = useState<Place[]>([]);
   const [showPicker, setShowPicker] = useState(false);
@@ -23,13 +30,14 @@ const RouteExplorer = ({ grade, school, onClose, onPlaceSelect }: RouteExplorerP
   const [selectedCategory, setSelectedCategory] = useState<PlaceCategory | 'all'>('all');
   const [showInAppMap, setShowInAppMap] = useState(false);
   const mapRef = useRef<HTMLDivElement>(null);
-  const mapInstanceRef = useRef<any>(null);
+  /** 지도가 열려 있을 때 길을 다시 그리는 함수 */
+  const drawRef = useRef<(() => void) | null>(null);
+  const [result, setResult] = useState<RouteResult | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [option, setOption] = useState<RouteOption>('recommend');
 
   useModalBehavior(onClose);
 
-
-  // Distinct colors per route segment
-  const segmentColors = ['#FF6B35', '#3B82F6', '#22C55E', '#A855F7', '#EAB308', '#EC4899', '#06B6D4', '#F97316', '#8B5CF6', '#10B981'];
 
   const allPlaces = useMemo(() => getMergedPlacesByGrade(grade), [grade]);
 
@@ -72,7 +80,35 @@ const RouteExplorer = ({ grade, school, onClose, onPlaceSelect }: RouteExplorerP
     return total;
   }, [routePlaces, school]);
 
-  // In-app map only — Kakao external links removed per user request
+  const points = useMemo(() => [school, ...routePlaces].map(({ lat, lng }) => ({ lat, lng })), [school, routePlaces]);
+
+  // 장소나 순서가 바뀌면 길을 다시 찾는다. 잇달아 바꾸는 동안에는 기다린다.
+  useEffect(() => {
+    setResult(null);
+    if (points.length < 2) { setLoading(false); return; }
+    let cancelled = false;
+    setLoading(true);
+    const timer = window.setTimeout(async () => {
+      const found = await findRoutes(points, ['recommend', 'fast', 'short', 'free']);
+      if (cancelled) return;
+      setResult(found);
+      setLoading(false);
+    }, 400);
+    return () => { cancelled = true; window.clearTimeout(timer); };
+  }, [points]);
+
+  // 통행료가 없으면 무료 길은 추천 길과 같으므로 보여 주지 않는다.
+  const choices = ROUTE_OPTIONS.filter(({ id }) => result?.routes[id]
+    && (id !== 'free' || (['recommend', 'fast', 'short'] as const).some((o) => (result.routes[o]?.toll ?? 0) > 0)));
+  const selected = choices.find((c) => c.id === option) ?? choices[0];
+  const route = selected ? result?.routes[selected.id] ?? null : null;
+  const noRoad = !!result && choices.length === 0;
+
+  const routeRef = useRef(route);
+  useEffect(() => {
+    routeRef.current = route;
+    drawRef.current?.();
+  }, [route]);
 
   // In-app map: render markers + road-based polylines per segment with distinct colors
   useEffect(() => {
@@ -93,7 +129,6 @@ const RouteExplorer = ({ grade, school, onClose, onPlaceSelect }: RouteExplorerP
       center: new window.kakao.maps.LatLng(school.lat, school.lng),
       level: 5,
     });
-    mapInstanceRef.current = map;
 
     // Container size may not be finalized on first render (flex-1 inside modal). Force relayout then fit bounds.
     const fitToBounds = (b: any) => {
@@ -105,13 +140,13 @@ const RouteExplorer = ({ grade, school, onClose, onPlaceSelect }: RouteExplorerP
     };
     // Initial fit (markers only) — wait a frame so the container has its real size.
     // Run multiple delayed relayouts to absorb modal open animation and reduce initial flicker.
-    requestAnimationFrame(() => fitToBounds(bounds));
+    requestAnimationFrame(() => { if (!cancelled) fitToBounds(fullBounds); });
     const initialTimers: number[] = [];
     [120, 320, 600].forEach((delay) => {
       const t = window.setTimeout(() => {
         if (cancelled) return;
         map.relayout();
-        fitToBounds(bounds);
+        fitToBounds(fullBounds);
       }, delay);
       initialTimers.push(t);
     });
@@ -136,67 +171,33 @@ const RouteExplorer = ({ grade, school, onClose, onPlaceSelect }: RouteExplorerP
       });
     });
 
-    // Fetch road route per segment from OSRM (public, no key) and draw distinct-colored polylines
-    const fetchSegment = async (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => {
-      try {
-        const url = `https://router.project-osrm.org/route/v1/driving/${a.lng},${a.lat};${b.lng},${b.lat}?overview=full&geometries=geojson`;
-        const res = await fetch(url);
-        if (!res.ok) throw new Error('OSRM failed');
-        const json = await res.json();
-        const coords: [number, number][] = json?.routes?.[0]?.geometry?.coordinates || [];
-        // OSRM returns [lng, lat]; convert to Kakao LatLng
-        return coords.map(([lng, lat]) => new window.kakao.maps.LatLng(lat, lng));
-      } catch (e) {
-        console.warn('[RouteExplorer] OSRM failed, falling back to straight line', e);
-        return [new window.kakao.maps.LatLng(a.lat, a.lng), new window.kakao.maps.LatLng(b.lat, b.lng)];
-      }
-    };
-
     let polylines: any[] = [];
-    let segmentPaths: any[][] = [];
-    let fullBounds: any = new window.kakao.maps.LatLngBounds();
-    points.forEach(p => fullBounds.extend(new window.kakao.maps.LatLng(p.lat, p.lng)));
+    let fullBounds: any = bounds;
+    const toLatLng = (p: { lat: number; lng: number }) => new window.kakao.maps.LatLng(p.lat, p.lng);
 
-    // Safely (re)attach polylines to the map — useful after zoom/pan/relayout.
-    // Strong reference management: clear array AFTER detaching from map to avoid duplicates.
+    // 고른 길을 그린다. 찻길을 모르면 점선으로 곧게 잇는다.
     const redrawPolylines = () => {
-      if (polylines.length > 0) {
-        for (const pl of polylines) {
-          try { pl.setMap(null); } catch (e) { /* noop */ }
-        }
-        polylines.length = 0;
-      }
-      segmentPaths.forEach((path, i) => {
-        if (!path || path.length === 0) return;
-        const color = segmentColors[i % segmentColors.length];
-        const polyline = new window.kakao.maps.Polyline({
-          path,
+      for (const pl of polylines) pl.setMap(null);
+      polylines = points.slice(1).map((b, i) => {
+        const path = routeRef.current?.sections[i]?.path ?? [];
+        return new window.kakao.maps.Polyline({
+          map,
+          path: path.length > 1 ? path.map(([lat, lng]) => toLatLng({ lat, lng })) : [toLatLng(points[i]), toLatLng(b)],
           strokeWeight: 5,
-          strokeColor: color,
-          strokeOpacity: 0.85,
-          strokeStyle: 'solid',
+          strokeColor: segmentColors[i % segmentColors.length],
+          strokeOpacity: path.length > 1 ? 0.85 : 0.5,
+          strokeStyle: path.length > 1 ? 'solid' : 'shortdash',
         });
-        polyline.setMap(map);
-        polylines.push(polyline);
       });
     };
-
-    (async () => {
-      for (let i = 0; i < points.length - 1; i++) {
-        const a = points[i];
-        const b = points[i + 1];
-        const path = await fetchSegment(a, b);
-        if (cancelled) return;
-        segmentPaths[i] = path;
-        path.forEach((latlng: any) => fullBounds.extend(latlng));
-      }
-
-      if (cancelled) return;
-      // Draw all polylines once, after segments are computed (prevents duplicates from incremental draws)
+    drawRef.current = () => {
+      fullBounds = new window.kakao.maps.LatLngBounds();
+      points.forEach((p) => fullBounds.extend(toLatLng(p)));
+      routeRef.current?.sections.forEach((s) => s.path.forEach(([lat, lng]) => fullBounds.extend(toLatLng({ lat, lng }))));
       redrawPolylines();
-      // Refit so the entire route is visible regardless of zoom
       fitToBounds(fullBounds);
-    })();
+    };
+    drawRef.current();
 
     // Debounced redraw to avoid excessive re-rendering during zoom/pan
     let redrawTimer: number | null = null;
@@ -242,8 +243,8 @@ const RouteExplorer = ({ grade, school, onClose, onPlaceSelect }: RouteExplorerP
       for (const pl of polylines) {
         try { pl.setMap(null); } catch (e) { /* noop */ }
       }
-      polylines.length = 0;
-      mapInstanceRef.current = null;
+      polylines = [];
+      drawRef.current = null;
     };
   }, [showInAppMap, routePlaces, school]);
 
@@ -261,15 +262,42 @@ const RouteExplorer = ({ grade, school, onClose, onPlaceSelect }: RouteExplorerP
         <div className={`flex flex-col md:flex-row max-h-[82vh]`}>
           {/* Left: route list */}
           <div className={`p-4 overflow-auto ${showInAppMap ? 'md:w-[360px] md:border-r max-h-[38vh] md:max-h-[82vh]' : 'w-full max-h-[70vh]'}`}>
-          {/* Route summary */}
-          {routePlaces.length >= 1 && totalDistance > 0 && (
-            <div className="mb-3 p-3 rounded-xl bg-primary/10 border border-primary/20">
-              <div className="flex items-center justify-between text-sm">
-                <span className="font-bold text-foreground">총 {routePlaces.length}개 장소</span>
-                <span className="text-primary font-bold">
-                  {totalDistance < 1 ? `${Math.round(totalDistance * 1000)}m` : `${totalDistance.toFixed(1)}km`} · 🚗 {getEstimatedTime(totalDistance)}
-                </span>
-              </div>
+          {/* 길 고르기와 거리·시간 */}
+          {routePlaces.length >= 1 && (
+            <div className="mb-3 rounded-xl border border-primary/20 bg-primary/10 p-3" aria-live="polite">
+              <p className="mb-2 text-sm font-bold text-foreground">학교에서 {routePlaces.length}곳을 차례로 가는 길</p>
+              {loading ? (
+                <p className="text-sm text-muted-foreground">길을 찾고 있어요...</p>
+              ) : route ? (
+                <>
+                  <div className="grid grid-cols-2 gap-2" role="group" aria-label="길 고르기">
+                    {choices.map(({ id, label }) => {
+                      const r = result!.routes[id]!;
+                      const on = selected?.id === id;
+                      return (
+                        <button key={id} type="button" aria-pressed={on} onClick={() => setOption(id)}
+                          className={`rounded-xl border-2 p-2 text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${choices.length === 1 ? 'col-span-2' : ''} ${on ? 'border-primary bg-card' : 'border-transparent bg-card/60 hover:border-primary/40'}`}>
+                          <span className={`block text-sm font-bold ${on ? 'text-primary' : 'text-muted-foreground'}`}>{label}</span>
+                          <span className="block text-lg font-bold leading-tight text-foreground">{result!.source === 'osrm' && '약 '}{formatDuration(r.duration)}</span>
+                          <span className="block text-sm text-muted-foreground">{formatDistance(r.distance)}{r.toll > 0 && ` · 통행료 ${r.toll.toLocaleString('ko-KR')}원`}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {route.ferry && <p className="mt-2 text-sm font-bold text-foreground">⛴️ 배를 타는 구간이 있어요. 배 시간에 따라 걸리는 시간이 크게 달라져요.</p>}
+                  <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+                    {result!.source === 'kakao'
+                      ? `${selected!.help} 🚗 자동차로 가는 시간이고, 지금 교통 상황에 따라 달라져요. (카카오모빌리티)`
+                      : '🚗 찻길을 따라 잰 거리예요. 교통 상황은 넣지 않아서 실제로는 더 걸릴 수 있어요. (OSRM)'}
+                  </p>
+                </>
+              ) : (
+                <>
+                  {noRoad && <p className="mb-1 text-sm font-bold text-foreground">찻길로 이어지지 않는 곳이 있어요. 배를 타거나 걸어야 할 수 있어요.</p>}
+                  <p className="text-sm text-foreground">곧은 줄로 재면 {formatDistance(totalDistance * 1000)}예요.</p>
+                  {!noRoad && <p className="mt-1 text-xs text-muted-foreground">지금은 길을 찾지 못했어요. 실제 길은 이보다 멀어요.</p>}
+                </>
+              )}
             </div>
           )}
 
@@ -283,13 +311,16 @@ const RouteExplorer = ({ grade, school, onClose, onPlaceSelect }: RouteExplorerP
           {routePlaces.map((place, index) => {
             const prevLat = index === 0 ? school.lat : routePlaces[index - 1].lat;
             const prevLng = index === 0 ? school.lng : routePlaces[index - 1].lng;
-            const dist = getDistance(prevLat, prevLng, place.lat, place.lng);
+            const section = route?.sections[index];
+            const straight = getDistance(prevLat, prevLng, place.lat, place.lng) * 1000;
             const color = categoryColors[place.category];
+            const roadEnd = section?.path.at(-1);
+            const fromRoad = roadEnd ? getDistance(roadEnd[0], roadEnd[1], place.lat, place.lng) * 1000 : 0;
 
             return (
               <div key={place.id}>
                 <div className="ml-3.5 border-l-2 border-dashed border-muted-foreground/30 h-4 flex items-center pl-4">
-                  <span className="text-xs text-muted-foreground">{dist < 1 ? `${Math.round(dist * 1000)}m` : `${dist.toFixed(1)}km`}</span>
+                  <span className="text-xs text-muted-foreground">{section ? `${formatDistance(section.distance)} · 🚗 ${formatDuration(section.duration)}` : loading ? '...' : `곧은 줄로 ${formatDistance(straight)}`}</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <div className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 text-white" style={{ backgroundColor: color }}>
@@ -297,6 +328,7 @@ const RouteExplorer = ({ grade, school, onClose, onPlaceSelect }: RouteExplorerP
                   </div>
                   <button onClick={() => onPlaceSelect(place)} className="flex-1 text-left min-w-0 cursor-pointer hover:underline">
                     <span className="text-sm font-bold text-foreground truncate block">{categoryIcons[place.category]} {place.name}</span>
+                    {fromRoad > FAR_FROM_ROAD && <span className="block text-xs text-muted-foreground">찻길에서 {formatDistance(fromRoad)}쯤 떨어져 있어요. 걷거나 배를 타요.</span>}
                   </button>
                   <div className="flex items-center gap-0.5 flex-shrink-0">
                     <button onClick={() => movePlace(index, -1)} disabled={index === 0} aria-label={`${place.name} 위로 이동`} className="p-1 rounded text-muted-foreground hover:text-foreground disabled:opacity-30 cursor-pointer"><ChevronUp size={14} /></button>
@@ -309,7 +341,9 @@ const RouteExplorer = ({ grade, school, onClose, onPlaceSelect }: RouteExplorerP
           })}
 
           {/* Add button / Picker */}
-          {!showPicker ? (
+          {routePlaces.length >= MAX_ROUTE_PLACES ? (
+            <p className="mt-3 text-center text-sm text-muted-foreground">한 번에 {MAX_ROUTE_PLACES}곳까지 고를 수 있어요.</p>
+          ) : !showPicker ? (
             <button onClick={() => setShowPicker(true)}
               className="mt-3 w-full flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border-2 border-dashed border-primary/30 text-primary text-sm font-medium cursor-pointer hover:bg-primary/5 transition-colors">
               <Plus size={16} /> 장소 추가
@@ -395,7 +429,7 @@ const RouteExplorer = ({ grade, school, onClose, onPlaceSelect }: RouteExplorerP
           {showInAppMap && (
             <div className="flex-1 p-3 md:p-4 bg-muted/20">
               <div ref={mapRef} className="w-full h-[55vh] md:h-[78vh] rounded-xl border overflow-hidden" />
-              <p className="text-xs text-muted-foreground mt-1.5 text-center">🟢 출발 학교 · 🔢 경로 순서 · 구간별 색상 선이 실제 도로 경로입니다</p>
+              <p className="text-xs text-muted-foreground mt-1.5 text-center">🟢 출발 학교 · 🔢 경로 순서 · 색깔 선은 찻길, 점선은 곧은 줄이에요</p>
             </div>
           )}
         </div>
