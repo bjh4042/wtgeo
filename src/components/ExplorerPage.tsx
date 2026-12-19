@@ -289,7 +289,7 @@ const ExplorerPage = () => {
           onTextSizeChange={setTextSize}
           onGuideOpen={step === 'explore' ? () => setPanel('guide') : undefined}
           onSourcesOpen={step === 'explore' ? () => setShowSources(true) : undefined}
-          onAdminOpen={step === 'explore' ? undefined : () => setShowAdmin(true)}
+          onAdminOpen={() => setShowAdmin(true)}
         />
       )}
 

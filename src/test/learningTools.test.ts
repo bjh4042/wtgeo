@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ACTIVITIES, buildReport, getActivity, isStepDone, STANDARD_TOPICS } from "@/data/activities";
+import { ACTIVITIES, buildReport, getActivity, isStepDone } from "@/data/activities";
 import { CHANGE_SETS, HERITAGE_ANSWER, splitGlossary, TIMELINE } from "@/data/learning";
 import { heritages, pastPresents } from "./contentIds";
 import { getQuizTopic } from "@/data/quizManager";
@@ -9,10 +9,8 @@ import { createQrMatrix } from "@/lib/qr";
 import { findRelatedPlace } from "@/lib/quizRelated";
 
 describe("활동 자료", () => {
-  it("활동 번호가 겹치지 않고 성취기준이 모두 목록에 있다", () => {
+  it("활동 번호가 겹치지 않는다", () => {
     expect(new Set(ACTIVITIES.map((a) => a.id)).size).toBe(ACTIVITIES.length);
-    ACTIVITIES.flatMap((a) => a.standards).forEach((s) => expect(STANDARD_TOPICS).toHaveProperty(s));
-    Object.keys(STANDARD_TOPICS).forEach((s) => expect(ACTIVITIES.some((a) => a.standards.includes(s))).toBe(true));
   });
   it("유산 나누기·연표가 가리키는 자료가 실제로 있다", () => {
     Object.keys(HERITAGE_ANSWER).forEach((id) => expect(heritages).toContain(id));

@@ -4,6 +4,7 @@ import { MapContent } from '@/data/content';
 import { HERITAGE_ANSWER, HERITAGE_KINDS, HeritageKind } from '@/data/learning';
 import { shuffle } from '@/lib/mapPractice';
 import ModalShell from './ModalShell';
+import PhotoCredit from './PhotoCredit';
 
 const COUNT = 8;
 
@@ -29,7 +30,12 @@ const HeritageSort = ({ grade, onClose, onBack, onShowOnMap }: { grade: 3 | 4; o
         <section>
           <p className="text-sm font-bold text-primary">{index + 1} / {items.length}</p>
           <div className="my-3 rounded-xl border-2 bg-background p-4">
-            {item.imageUrl && <img src={item.imageUrl} alt={item.name} className="mb-3 h-40 w-full rounded-lg object-cover" />}
+            {item.imageUrl && (
+              <div className="mb-3 overflow-hidden rounded-lg">
+                <img src={item.imageUrl} alt={item.name} className="h-48 w-full bg-muted object-contain" />
+                <PhotoCredit url={item.imageUrl} />
+              </div>
+            )}
             <h3 className="text-xl font-extrabold text-foreground">{item.name}</h3>
             {solved && <p className="mt-2 text-base leading-relaxed text-foreground">{item.description}</p>}
           </div>

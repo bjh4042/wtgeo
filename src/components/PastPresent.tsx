@@ -4,6 +4,7 @@ import { getMergedContent } from '@/data/dataManager';
 import { MapContent } from '@/data/content';
 import { CHANGE_SETS, TIMELINE } from '@/data/learning';
 import ModalShell from './ModalShell';
+import PhotoCredit from './PhotoCredit';
 import PhotoCompare from './PhotoCompare';
 
 type Tab = 'timeline' | 'change' | 'photo';
@@ -90,6 +91,8 @@ const PastPresent = ({ onClose, onBack, onShowOnMap }: { onClose: () => void; on
             <section key={p.id}>
               <h3 className="mb-2 text-lg font-bold text-foreground">{p.name}</h3>
               <PhotoCompare oldUrl={p.oldImageUrl!} newUrl={p.imageUrl!} />
+              <PhotoCredit url={p.oldImageUrl} label="옛날 사진" />
+              <PhotoCredit url={p.imageUrl} label="오늘날 사진" />
               {p.oldImageCaption && <p className="mt-1 text-sm text-muted-foreground">{p.oldImageCaption}</p>}
             </section>
           ))}

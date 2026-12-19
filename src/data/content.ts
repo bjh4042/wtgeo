@@ -49,7 +49,7 @@ export const contentCategoryColors: Record<ContentCategory, string> = {
 export const stories: MapContent[] = [
   {
     id: 'story1', name: '서불과차', contentType: 'story',
-    description: '진시황의 신하 서불이 불로초를 찾아 해금강에 왔다가 "서불과차(서불이 지나가다)"라는 글을 바위에 새기고 갔다는 전설입니다. 사라호 태풍으로 바위는 사라졌지만, 그 흔적이 전해집니다.',
+    description: '옛날 중국 진시황의 신하 서불이 늙지 않는 약초를 찾아 해금강에 왔대요. 서불은 바위에 “서불이 지나가다”라는 글을 새겼다고 해요. 그 바위는 큰 태풍 때 사라졌어요.',
     lat: 34.7350, lng: 128.6950, icon: '📜',
     source: '거제문화원, 거제시 어린이 홈페이지 / 경남 거제시 남부면 갈곶리 산1 (해금강로 일대)',
     grade: 'all',
@@ -57,7 +57,7 @@ export const stories: MapContent[] = [
   },
   {
     id: 'story2', name: '늙은 여우를 물리친 노인', contentType: 'story',
-    description: '거제도 어느 마을에서 사람으로 변하여 마을 사람들을 괴롭히던 늙은 여우를 지혜로운 노인이 물리쳤다는 이야기입니다.',
+    description: '늙은 여우가 사람으로 변해 마을 사람들을 괴롭혔대요. 슬기로운 노인이 꾀를 내어 여우를 물리쳤다는 이야기예요.',
     lat: 34.779971, lng: 128.605103, icon: '🦊',
     source: '거제시 어린이 홈페이지 / 경남 거제시 동부면 율포리 일대 (율포로)',
     grade: 'all',
@@ -65,7 +65,7 @@ export const stories: MapContent[] = [
   },
   {
     id: 'story3', name: '망부석의 슬픈 이야기', contentType: 'story',
-    description: '남편을 기다리다 돌이 되었다는 슬픈 전설의 망부석입니다. 거제도 해안가에서 남편이 돌아오기만을 기다리던 아내의 애틋한 사랑 이야기가 전해집니다.',
+    description: '바다에 나간 남편을 기다리던 아내가 돌이 되었다는 슬픈 이야기예요. 이런 돌을 “망부석”이라고 해요.',
     lat: 34.736697, lng: 128.682001, icon: '🪨',
     source: '거제문화원 / 경남 거제시 남부면 갈곶리 일대 (해금강로)',
     grade: 'all',
@@ -73,7 +73,7 @@ export const stories: MapContent[] = [
   },
   {
     id: 'story4', name: '까마귀 섬, 소병대도', contentType: 'story',
-    description: '까마귀들이 모여 살았다는 작은 섬 소병대도에 얽힌 전설입니다. 옛날 까마귀들이 이 섬을 지키며 마을의 길흉을 알려주었다고 합니다.',
+    description: '까마귀가 많이 모여 살았다는 작은 섬 이야기예요. 까마귀들이 마을에 좋은 일과 나쁜 일을 미리 알려 주었다고 해요.',
     lat: 34.696427, lng: 128.606355, icon: '🏝️',
     source: '거제시 어린이 홈페이지 / 경남 거제시 남부면 다포리 산42~51 (해상 무인도)',
     grade: 'all',
@@ -81,7 +81,7 @@ export const stories: MapContent[] = [
   },
   {
     id: 'story5', name: '산방산과 삼신굴', contentType: 'story',
-    description: '둔덕면 산방산에 있는 삼신굴은 고려 의종이 유배 시절 머물렀던 동굴로, 세 신선이 살았다는 전설이 있습니다.',
+    description: '둔덕면 산방산에 있는 동굴 이야기예요. 세 신선이 살았다고 전해요. 고려의 의종 임금이 거제에 쫓겨 왔을 때 머물렀다는 이야기도 있어요.',
     lat: 34.8580, lng: 128.5020, icon: '⛰️',
     source: '거제문화원 / 경남 거제시 둔덕면 산방리 산173 (산방산길 197 일대)',
     grade: 'all',
@@ -89,7 +89,7 @@ export const stories: MapContent[] = [
   },
   {
     id: 'story6', name: '벼락바위', contentType: 'story',
-    description: '벼락이 떨어져 갈라졌다는 거대한 바위에 얽힌 이야기입니다. 하늘이 노하여 악인을 벌하기 위해 벼락을 내렸다는 전설이 전해집니다.',
+    description: '큰 바위가 벼락을 맞아 갈라졌다는 이야기예요. 하늘이 나쁜 사람을 벌주려고 벼락을 내렸다고 해요.',
     lat: 34.872478, lng: 128.541625, icon: '⚡',
     source: '거제시 어린이 홈페이지 / 경남 거제시 둔덕면 상둔리 옥동마을 산지 (옥동길 일대)',
     grade: 'all',
@@ -97,7 +97,7 @@ export const stories: MapContent[] = [
   },
   {
     id: 'story7', name: '형제도', contentType: 'story',
-    description: '형과 아우처럼 나란히 서 있는 두 섬에 얽힌 이야기입니다. 서로를 그리워하던 형제가 섬이 되었다는 전설이 전해집니다.',
+    description: '나란히 서 있는 두 섬 이야기예요. 서로 그리워하던 형과 아우가 섬이 되었다고 해요.',
     lat: 34.927969, lng: 128.451904, icon: '🏝️',
     source: '거제문화원 / 경남 거제시 사등면 청곡리 청포마을 앞 해상 (청포길 일대)',
     grade: 'all',
@@ -105,7 +105,7 @@ export const stories: MapContent[] = [
   },
   {
     id: 'story8', name: '울음이재', contentType: 'story',
-    description: '이 고개를 넘을 때 너무 슬퍼서 울었다는 고개입니다. 유배 온 사람들이 이 고개를 넘으며 고향을 그리워하며 울었다고 합니다.',
+    description: '너무 슬퍼서 울며 넘었다는 고개예요. 먼 곳으로 벌을 받아 온(유배) 사람들이 고향을 그리워하며 울었다고 해요.',
     lat: 34.862236, lng: 128.665365, icon: '😢',
     source: '거제시 어린이 홈페이지 / 경남 거제시 아주동 산123-1 ~ 문동동 산43-1 경계 고개',
     grade: 'all',
@@ -113,7 +113,7 @@ export const stories: MapContent[] = [
   },
   {
     id: 'story9', name: '비파반석', contentType: 'story',
-    description: '비파(琵琶) 모양의 큰 바위에 얽힌 이야기입니다. 옛날 선녀가 하늘에서 내려와 이 바위에서 비파를 타며 노래했다는 전설이 전해집니다.',
+    description: '비파라는 악기를 닮은 큰 바위 이야기예요. 하늘에서 내려온 선녀가 이 바위에서 비파를 연주했다고 해요.',
     lat: 34.851989, lng: 128.693258, icon: '🎵',
     source: '거제시 어린이 홈페이지 / 경남 거제시 아주동 산1 (옥녀봉 일대 바위)',
     grade: 'all',
@@ -121,7 +121,7 @@ export const stories: MapContent[] = [
   },
   {
     id: 'story10', name: '조라 지역 지명 전설', contentType: 'story',
-    description: '구조라 지역의 지명에 얽힌 전설입니다. 아홉 개의 낚시바위가 나란히 있어 "구조라"라 불리게 되었다고 합니다.',
+    description: '구조라 마을의 이름 이야기예요. 낚시하는 바위 아홉 개가 나란히 있어서 “구조라”라고 불렀다고 해요.',
     lat: 34.8070, lng: 128.6929, icon: '🎣',
     source: '거제문화원 / 경남 거제시 일운면 구조라리 일대 (구조라로)',
     grade: 'all',
@@ -129,7 +129,7 @@ export const stories: MapContent[] = [
   },
   {
     id: 'story11', name: '뱀쥐섬', contentType: 'story',
-    description: '뱀과 쥐가 서로 싸우다 섬이 되었다는 전설이 있는 곳입니다. 거제도 앞바다의 작은 섬으로, 그 모양이 뱀과 쥐를 닮았다고 합니다.',
+    description: '뱀과 쥐가 서로 싸우다 섬이 되었다는 이야기예요. 섬 모양이 뱀과 쥐를 닮았다고 해요.',
     lat: 34.890840, lng: 128.705370, icon: '🐍',
     source: '거제시 어린이 홈페이지 / 경남 거제시 옥포동 옥포만 해상 (옥포대첩로 일대)',
     grade: 'all',
@@ -137,7 +137,7 @@ export const stories: MapContent[] = [
   },
   {
     id: 'story12', name: '아주천 전설', contentType: 'story',
-    description: '아주동을 흐르는 아주천에 얽힌 전설입니다. 옛날 이 하천에서 용이 승천했다는 이야기가 전해지며, 마을 사람들이 풍년을 기원하던 곳입니다.',
+    description: '아주동을 흐르는 냇물 이야기예요. 옛날에 이 냇물에서 용이 하늘로 올라갔다고 해요. 사람들은 이곳에서 농사가 잘되기를 빌었어요.',
     lat: 34.868604, lng: 128.683845, icon: '🐲',
     source: '거제시 어린이 홈페이지 / 경남 거제시 아주동 아주천 일대 (아주로)',
     grade: 'all',
@@ -145,7 +145,7 @@ export const stories: MapContent[] = [
   },
   {
     id: 'story13', name: '밀바다들과 돌틈', contentType: 'story',
-    description: '거제도의 밀물과 썰물에 의해 만들어진 바다와 들판, 그리고 바위 사이 돌틈에 얽힌 이야기입니다. 자연의 신비로운 힘을 보여주는 전설입니다.',
+    description: '밀물과 썰물이 드나드는 바다와 들판, 바위틈에 얽힌 이야기예요. 옛사람들은 자연의 힘을 신기하게 여겼어요.',
     lat: 34.930806, lng: 128.651747, icon: '🌊',
     source: '거제시 어린이 홈페이지 / 경남 거제시 연초면 다공리 및 송정리 일대 (다공길/송정길)',
     grade: 'all',
@@ -153,7 +153,7 @@ export const stories: MapContent[] = [
   },
   {
     id: 'story14', name: '전하도', contentType: 'story',
-    description: '임금(殿下)이 머물렀다 하여 "전하도"라 불리는 섬에 얽힌 이야기입니다. 고려 의종이 거제도로 유배 올 때 잠시 머물렀다는 전설이 전해집니다.',
+    description: '임금이 머물렀다고 해서 “전하도”라고 불렀다는 섬이에요. “전하”는 임금을 높여 부르는 말이에요. 고려 의종이 잠시 머물렀다고 전해요.',
     lat: 34.882901, lng: 128.476540, icon: '👑',
     source: '거제시 어린이 홈페이지 / 경남 거제시 사등면 덕호리 견내량 일대 (견내량로)',
     grade: 'all',
@@ -161,7 +161,7 @@ export const stories: MapContent[] = [
   },
   {
     id: 'story15', name: '돼지가 된 학', contentType: 'story',
-    description: '학동(鶴洞)마을에 내려온 학이 돼지로 변했다는 전설입니다. 아름다운 학이 마을의 탐욕 때문에 돼지로 변했다는 교훈적인 이야기가 전해집니다.',
+    description: '학동마을에 내려온 아름다운 학이 돼지로 변했다는 이야기예요. 마을 사람들이 욕심을 부렸기 때문이래요. 욕심내지 말라는 뜻이 담겨 있어요.',
     lat: 35.018609, lng: 128.739241, icon: '🐷',
     source: '거제시 어린이 홈페이지 / 경남 거제시 장목면 유호리 산1 (거가대로 저도 일대)',
     grade: 'all',
@@ -169,7 +169,7 @@ export const stories: MapContent[] = [
   },
   {
     id: 'story16', name: '용의 치 전설', contentType: 'story',
-    description: '용이 이빨(치, 齒)을 드러내며 하늘로 올라갔다는 전설이 있는 곳입니다. 거제 해안의 뾰족한 바위들이 용의 이빨을 닮았다고 합니다.',
+    description: '용이 이빨을 드러내며 하늘로 올라갔다는 이야기예요. 바닷가의 뾰족한 바위들이 용의 이빨을 닮았다고 해요.',
     lat: 34.977363, lng: 128.645415, icon: '🐉',
     source: '거제시 어린이 홈페이지 / 경남 거제시 하청면 실전리 칠천연륙교 서측 해상 바위(매미섬)',
     grade: 'all',
@@ -180,70 +180,70 @@ export const stories: MapContent[] = [
 export const placenames: MapContent[] = [
   {
     id: 'pn1', name: '거제(巨濟)', contentType: 'placename',
-    description: '거제의 옛 이름은 "기성(岐城)" 또는 "상군(裳郡)"이었습니다. "거제(巨濟)"는 "크게 건넌다"는 뜻으로, 이 큰 섬을 건너야 한다는 의미에서 유래되었습니다.',
+    description: '“크게 건넌다”는 뜻이에요. 큰 바다를 건너야 갈 수 있는 섬이라서 붙은 이름이라고 해요. 옛날에는 “기성” 또는 “상군”이라고도 불렀어요.',
     lat: 34.8805, lng: 128.6211, icon: '📌',
     grade: 'all',
     referenceUrl: 'https://www.geoje.go.kr/kids/index.geoje?menuCd=DOM_000010804001000000',
   },
   {
     id: 'pn2', name: '고현(古縣)', contentType: 'placename',
-    description: '고현은 "옛 현청이 있던 곳"이라는 뜻입니다. 조선시대 거제현의 관아가 이곳에 있었기 때문에 붙여진 이름입니다.',
+    description: '“옛 고을”이라는 뜻이에요. 조선 시대에 고을을 다스리던 관청이 이곳에 있었어요.',
     lat: 34.8854, lng: 128.6240, icon: '📌',
     grade: 'all',
     referenceUrl: 'https://www.geoje.go.kr',
   },
   {
     id: 'pn3', name: '옥포(玉浦)', contentType: 'placename',
-    description: '옥(玉)처럼 아름다운 포구(浦)라는 뜻입니다. 맑은 바닷물이 옥빛처럼 빛났다고 하여 붙여진 이름입니다. 임진왜란 최초 승전지이기도 합니다.',
+    description: '“옥처럼 아름다운 포구”라는 뜻이에요. 바닷물이 옥처럼 맑고 푸르렀다고 해요. 이순신 장군이 처음 이긴 곳이기도 해요.',
     lat: 34.9021, lng: 128.7144, icon: '📌',
     grade: 'all',
     referenceUrl: 'https://www.geoje.go.kr',
   },
   {
     id: 'pn4', name: '장승포(長承浦)', contentType: 'placename',
-    description: '"긴(長) 포구(浦)"라는 뜻으로, 예로부터 배가 드나들던 긴 항구 마을입니다. 장승이 서 있던 포구라는 설도 있습니다.',
+    description: '“긴 포구”라는 뜻이에요. 포구는 배가 드나드는 곳이에요. 장승이 서 있어서 붙은 이름이라는 이야기도 있어요.',
     lat: 34.8678, lng: 128.7296, icon: '📌',
     grade: 'all',
     referenceUrl: 'https://www.geoje.go.kr',
   },
   {
     id: 'pn5', name: '둔덕(屯德)', contentType: 'placename',
-    description: '"덕(德)이 모이는(屯) 곳"이라는 뜻입니다. 고려 의종이 유배와 이곳에서 덕을 쌓았다는 이야기에서 유래되었습니다.',
+    description: '“덕이 모이는 곳”이라는 뜻이에요. 고려의 의종 임금이 이곳에 쫓겨 와 지낸 이야기와 이어져 있다고 전해요.',
     lat: 34.8688, lng: 128.4985, icon: '📌',
     grade: 'all',
     referenceUrl: 'https://www.geoje.go.kr',
   },
   {
     id: 'pn6', name: '사등(沙等)', contentType: 'placename',
-    description: '모래(沙)가 고르게(等) 펼쳐진 곳이라는 뜻입니다. 넓은 모래밭이 있어 붙여진 이름입니다.',
+    description: '“모래가 고르게 펼쳐진 곳”이라는 뜻이에요. 넓은 모래밭이 있어서 붙은 이름이라고 해요.',
     lat: 34.9200, lng: 128.5800, icon: '📌',
     grade: 'all',
     referenceUrl: 'https://www.geoje.go.kr',
   },
   {
     id: 'pn7', name: '하청(河清)', contentType: 'placename',
-    description: '"맑은(清) 강(河)"이라는 뜻으로, 이 지역을 흐르는 하천이 맑아서 붙여진 이름입니다.',
+    description: '“맑은 물”이라는 뜻이에요. 이곳을 흐르는 냇물이 맑아서 붙은 이름이라고 해요.',
     lat: 34.9570, lng: 128.6550, icon: '📌',
     grade: 'all',
     referenceUrl: 'https://www.geoje.go.kr',
   },
   {
     id: 'pn8', name: '연초(延草)', contentType: 'placename',
-    description: '풀(草)이 넓게(延) 펼쳐진 곳이라는 뜻입니다. 예로부터 넓은 초원이 있어 붙여진 이름입니다.',
+    description: '“풀이 넓게 자란 곳”이라는 뜻이에요. 넓은 풀밭이 있어서 붙은 이름이라고 해요.',
     lat: 34.9120, lng: 128.6520, icon: '📌',
     grade: 'all',
     referenceUrl: 'https://www.geoje.go.kr',
   },
   {
     id: 'pn9', name: '일운(一運)', contentType: 'placename',
-    description: '"하나의(一) 운(運)"이라는 뜻으로, 좋은 운이 모이는 곳이라는 의미에서 유래되었습니다.',
+    description: '“하나의 운”이라는 뜻이에요. 좋은 운이 모이는 곳이라는 이야기가 전해요.',
     lat: 34.8290, lng: 128.7060, icon: '📌',
     grade: 'all',
     referenceUrl: 'https://www.geoje.go.kr',
   },
   {
     id: 'pn10', name: '남부(南部)', contentType: 'placename',
-    description: '거제도의 남쪽 지역이라는 뜻으로, 바람의 언덕, 해금강 등 유명 관광지가 모여 있는 곳입니다.',
+    description: '거제도의 남쪽에 있다는 뜻이에요. 바람의 언덕과 해금강이 이곳에 있어요.',
     lat: 34.7416, lng: 128.6625, icon: '📌',
     grade: 'all',
     referenceUrl: 'https://www.geoje.go.kr',
@@ -254,7 +254,7 @@ export const placenames: MapContent[] = [
 export const heritages: MapContent[] = [
   {
     id: 'h1', name: '거제 둔덕기성', contentType: 'heritage',
-    description: '사적 제509호. 고려시대에 축성된 폐왕성으로, 고려 의종이 유배되었던 곳입니다. 성벽 둘레 약 920m의 산성입니다.',
+    description: '아주 옛날 신라 때 처음 쌓은 산성이에요. 고려의 의종 임금이 쫓겨 와 3년 동안 지낸 곳으로 전해요. 그래서 “폐왕성”이라고도 불렀어요.',
     lat: 34.8688, lng: 128.4985, icon: '🏯',
     source: '문화재청 국가문화유산포털',
     grade: 'all',
@@ -262,7 +262,7 @@ export const heritages: MapContent[] = [
   },
   {
     id: 'h2', name: '거제 기성관', contentType: 'heritage',
-    description: '경상남도 유형문화재 제81호. 조선시대 거제현의 동헌(관아) 건물로, 현존하는 조선시대 관아 건축물입니다.',
+    description: '조선 시대에 거제를 찾아온 관리와 손님이 묵던 큰 건물이에요. 1665년에 처음 지었어요. 기둥과 지붕에 여러 색으로 무늬를 그렸어요.',
     lat: 34.8520, lng: 128.5910, icon: '🏛️',
     source: '문화재청 국가문화유산포털',
     grade: 'all',
@@ -270,7 +270,7 @@ export const heritages: MapContent[] = [
   },
   {
     id: 'h3', name: '거제 옥포대첩비', contentType: 'heritage',
-    description: '경상남도 유형문화재 제16호. 임진왜란 최초의 해전 승리인 옥포해전을 기념하여 세운 비석입니다.',
+    description: '이순신 장군이 옥포 앞바다에서 처음 이긴 일을 기념하는 비석이에요.',
     lat: 34.9021, lng: 128.7144, icon: '🪨',
     source: '문화재청 국가문화유산포털',
     grade: 'all',
@@ -278,7 +278,7 @@ export const heritages: MapContent[] = [
   },
   {
     id: 'h4', name: '거제 반곡서원', contentType: 'heritage',
-    description: '경상남도 문화재자료 제78호. 조선 중기에 건립된 서원으로, 유학자들을 기리기 위한 교육기관이었습니다.',
+    description: '조선 시대에 학생들이 공부하던 학교예요. 훌륭한 학자를 기리며 제사도 지냈어요.',
     lat: 34.8550, lng: 128.5850, icon: '📚',
     source: '문화재청 국가문화유산포털',
     grade: 'all',
@@ -286,7 +286,7 @@ export const heritages: MapContent[] = [
   },
   {
     id: 'h5', name: '거제 둔덕면 석조여래좌상', contentType: 'heritage',
-    description: '보물 제1421호. 통일신라시대에 제작된 석조 불상으로, 거제도의 불교 문화를 보여주는 귀중한 문화재입니다.',
+    description: '둔덕면에 있는 돌부처예요. 돌을 깎아 앉아 있는 부처님 모습을 만들었어요.',
     lat: 34.8650, lng: 128.5000, icon: '🙏',
     source: '문화재청 국가문화유산포털',
     grade: 'all',
@@ -294,7 +294,7 @@ export const heritages: MapContent[] = [
   },
   {
     id: 'h6', name: '해금강', contentType: 'heritage',
-    description: '명승 제2호. 바다의 금강산이라 불리는 해금강은 기암절벽과 해식동굴이 장관을 이루는 명승지입니다.',
+    description: '바다 위에 솟은 바위섬이에요. 금강산의 해금강처럼 아름다워서 붙은 이름이에요. 십자동굴과 사자바위를 볼 수 있어요.',
     lat: 34.7378, lng: 128.6732, icon: '🏞️',
     source: '문화재청 국가문화유산포털',
     grade: 'all',
@@ -302,7 +302,7 @@ export const heritages: MapContent[] = [
   },
   {
     id: 'h7', name: '거제 가라산봉수대', contentType: 'heritage',
-    description: '경상남도 기념물 제147호. 조선시대 봉화(불과 연기로 신호를 보내는 통신 수단)를 올렸던 봉수대입니다. 가라산 정상(585m)에 위치하여 남해안 일대를 감시하는 중요한 군사 통신 시설이었습니다.',
+    description: '거제에서 가장 높은 가라산(585m) 꼭대기에 있는 봉수대예요. 적이 오면 낮에는 연기로, 밤에는 불빛으로 알렸어요.',
     lat: 34.753259, lng: 128.629475, icon: '🔥',
     source: '문화재청 국가문화유산포털',
     grade: 'all',
@@ -310,7 +310,7 @@ export const heritages: MapContent[] = [
   },
   {
     id: 'h9', name: '거제 옥녀봉봉수대', contentType: 'heritage',
-    description: '조선시대 거제도의 봉수 통신망을 이루는 봉수대 중 하나로, 옥녀봉 정상에 위치합니다. 가라산봉수대와 함께 남해안의 적 침입을 알리는 역할을 했습니다.',
+    description: '옥녀봉 꼭대기에 있는 봉수대예요. 바다로 몰래 들어오는 적을 살폈어요. 불과 연기로 강망산 봉수대에 소식을 보냈어요.',
     lat: 34.857844, lng: 128.716539, icon: '🔥',
     source: '문화재청 국가문화유산포털',
     grade: 'all',
@@ -318,7 +318,7 @@ export const heritages: MapContent[] = [
   },
   {
     id: 'h10', name: '거제 강망산봉수대', contentType: 'heritage',
-    description: '거제도 북동부 강망산에 위치한 봉수대로, 옥녀봉봉수대의 신호를 받아 내륙으로 전달하는 역할을 했습니다. 조선시대 해안 방어 통신망의 일부였습니다.',
+    description: '강망산 꼭대기에 있는 봉수대예요. 옥녀봉 봉수대에서 온 신호를 받아 다시 멀리 보냈어요.',
     lat: 34.913828, lng: 128.713023, icon: '🔥',
     source: '문화재청 국가문화유산포털',
     grade: 'all',
@@ -326,7 +326,7 @@ export const heritages: MapContent[] = [
   },
   {
     id: 'h8', name: '거제향교', contentType: 'heritage',
-    description: '경상남도 유형문화재 제206호. 조선 태조 7년(1398) 창건된 유교 교육기관으로, 거제 지역 교육의 산실이었습니다.',
+    description: '조선 시대에 나라에서 세운 학교예요. 1432년 고현에 처음 세웠고, 1664년에 거제면으로 옮겼어요. 학생들이 글과 예절을 배웠어요.',
     lat: 34.8526, lng: 128.5898, icon: '🎓',
     source: '문화재청 국가문화유산포털',
     grade: 'all',
@@ -335,7 +335,7 @@ export const heritages: MapContent[] = [
   // ===== 국가유산포털 데이터 (53개 중 중복 제외 44개 추가) =====
   {
     id: 'h11', name: '거제현 관아', contentType: 'heritage',
-    description: '조선 시대 거제를 다스리던 사또가 나랏일을 보던 중심 사무실이에요. 지금의 시청과 같은 역할을 했죠. 사또가 업무를 보던 \'질청\'과 손님이 묵던 \'기성관\'이 남아있어 옛 고을의 모습을 잘 보여줍니다.',
+    description: '조선 시대에 거제를 다스리던 곳이에요. 지금의 시청과 비슷해요. 손님이 묵던 기성관과 관리들이 일하던 질청이 남아 있어요.',
     lat: 34.850833, lng: 128.591111, icon: '🏯',
     source: '국가유산포털',
     grade: 'all',
@@ -343,7 +343,7 @@ export const heritages: MapContent[] = [
   },
   {
     id: 'h12', name: '거제 사등성', contentType: 'heritage',
-    description: '마을을 보호하기 위해 평지에 돌로 쌓은 성이에요. 성벽 곳곳에 어느 마을 사람들이 성을 쌓았는지 표시한 글자들이 새겨져 있답니다. 성 주변에는 적의 침입을 막으려고 판 깊은 도랑인 \'해자\'의 흔적도 찾아볼 수 있어요.',
+    description: '평평한 들판에 돌로 쌓은 성이에요. 조선 시대에 거제를 다스리던 관청이 있었어요. 적을 막으려고 성 둘레에 도랑을 팠어요.',
     lat: 34.903055, lng: 128.551389, icon: '🏯',
     source: '국가유산포털',
     grade: 'all',
@@ -351,7 +351,7 @@ export const heritages: MapContent[] = [
   },
   {
     id: 'h13', name: '거제 옥산성', contentType: 'heritage',
-    description: '수정봉 꼭대기에 위치한 성으로, 조선 시대 말기에 백성들이 힘을 합쳐 직접 돌을 옮겨 쌓았어요. 성 안에는 군사들이 마실 물을 보관하던 연못과 사또가 쉬어 가던 누각 터가 남아있어 조상들의 노력이 잘 느껴지는 곳입니다.',
+    description: '수정봉 꼭대기에 있는 산성이에요. 조선 시대에 백성들이 힘을 모아 돌을 쌓았어요. 물을 모아 두던 연못 자리도 있어요.',
     lat: 34.854444, lng: 128.596667, icon: '🏯',
     source: '국가유산포털',
     grade: 'all',
@@ -359,7 +359,7 @@ export const heritages: MapContent[] = [
   },
   {
     id: 'h14', name: '거제 아주동 삼층석탑', contentType: 'heritage',
-    description: '고려 시대에 만들어진 돌탑으로 원래는 큰 절이 있던 자리를 지키고 있어요. 소박하면서도 단단한 느낌을 주는 이 탑은 아주동의 긴 역사를 묵묵히 보여주는 소중한 유산입니다.',
+    description: '돌을 3층으로 쌓은 탑이에요. 1935년에 밭을 갈던 사람이 찾아 다시 세웠어요. 모서리마다 기둥 모양을 새겼어요.',
     lat: 34.881389, lng: 128.694444, icon: '🗼',
     source: '국가유산포털',
     grade: 'all',
@@ -367,7 +367,7 @@ export const heritages: MapContent[] = [
   },
   {
     id: 'h15', name: '거제초등학교 본관', contentType: 'heritage',
-    description: '6.25 전쟁 이후 마을 사람들이 직접 돌을 운반하고 벽돌을 구워 만든 정성 가득한 학교 건물이에요. 화강석으로 만든 예쁜 벽면 덕분에 대한민국에서 아름다운 학교 중 하나로 꼽히며 영화 촬영지로도 유명합니다.',
+    description: '1956년에 지은 학교 건물이에요. 마을 사람들이 돌을 나르고 벽돌을 만들며 함께 지었어요. 네모나게 다듬은 돌로 벽을 쌓았어요.',
     lat: 34.851944, lng: 128.591944, icon: '🏫',
     source: '국가유산포털',
     grade: 'all',
@@ -375,7 +375,7 @@ export const heritages: MapContent[] = [
   },
   {
     id: 'h16', name: '거제 오량성', contentType: 'heritage',
-    description: '조선 시대 군사들이 머물며 거제의 관문을 지키던 성이에요. 바다를 통해 들어오는 적을 막기 위해 아주 견고하게 쌓아 올렸죠. 성벽 사이의 오래된 돌들이 거제를 지켜온 세월을 말해주는 듯합니다.',
+    description: '1500년에 돌로 쌓은 성이에요. 거제로 들어오는 길목을 지켰어요. 지금은 성 안에 마을이 있어요.',
     lat: 34.902222, lng: 128.513333, icon: '🏯',
     source: '국가유산포털',
     grade: 'all',
@@ -383,7 +383,7 @@ export const heritages: MapContent[] = [
   },
   {
     id: 'h17', name: '거제 지세포성', contentType: 'heritage',
-    description: '일본 해적의 침입을 막기 위해 언덕을 따라 쌓은 조선 시대의 성이에요. 지금은 성벽을 따라 라벤더와 수국이 가득해 \'꽃성\'으로 불리며, 푸른 지세포 바다를 한눈에 내려다볼 수 있는 멋진 장소입니다.',
+    description: '조선 시대에 일본 해적을 막으려고 쌓은 성이에요. 지금은 꽃을 많이 심어 꽃구경도 할 수 있어요. 성에서 지세포 바다가 보여요.',
     lat: 34.832222, lng: 128.718889, icon: '🏯',
     source: '국가유산포털',
     grade: 'all',
@@ -391,7 +391,7 @@ export const heritages: MapContent[] = [
   },
   {
     id: 'h18', name: '거제 장목진 객사', contentType: 'heritage',
-    description: '조선 시대 군사 요충지였던 장목진에 있던 숙소 건물이에요. 관리들이 업무를 보러 오면 이곳에 머물렀고, 임금이 계신 한양을 향해 예를 갖추기도 했답니다. 장목 바다를 지키던 지휘소의 흔적이에요.',
+    description: '조선 시대에 장목 바다를 지키던 장수들이 모이던 건물이에요. 이순신 장군도 이곳에서 작전을 의논했다고 전해요.',
     lat: 34.989722, lng: 128.673889, icon: '🏛️',
     source: '국가유산포털',
     grade: 'all',
@@ -399,7 +399,7 @@ export const heritages: MapContent[] = [
   },
   {
     id: 'h19', name: '학동 동백나무 숲', contentType: 'heritage',
-    description: '겨울에도 붉은 꽃이 피는 동백나무가 가득한 아름다운 숲이에요. 전설 속의 새인 팔색조가 날아와 알을 낳고 새끼를 키우는 귀한 보금자리이기도 해서 자연 그대로 소중히 보호해야 할 곳입니다.',
+    description: '이른 봄에 빨간 꽃이 피는 동백나무 숲이에요. 깃털 색이 고운 여름 새 팔색조가 찾아와 알을 낳아요. 조용히 지켜 주세요.',
     lat: 34.786389, lng: 128.632222, icon: '🌺',
     source: '국가유산포털',
     grade: 'all',
@@ -407,7 +407,7 @@ export const heritages: MapContent[] = [
   },
   {
     id: 'h20', name: '거제 학동 진석중 가옥', contentType: 'heritage',
-    description: '전통적인 부잣집의 모습을 잘 간직한 한옥이에요. 집 뒤의 대나무 숲과 정원이 조화를 이루어 아주 평온한 분위기를 자아냅니다. 조상들이 살던 집의 구조와 전통 정원의 아름다움을 느낄 수 있어요.',
+    description: '1947년에 지은 큰 한옥이에요. 안채, 별채, 창고가 마당을 둘러싸고 있어요. 그때 바닷가 부잣집의 모습을 알 수 있어요.',
     lat: 34.787778, lng: 128.636944, icon: '🏠',
     source: '국가유산포털',
     grade: 'all',
@@ -415,7 +415,7 @@ export const heritages: MapContent[] = [
   },
   {
     id: 'h21', name: '거제 고현성', contentType: 'heritage',
-    description: '조선 시대에 고을을 보호하기 위해 쌓았던 성벽이에요. 지금은 거제시청 옆에 일부만 남아있지만, 현대적인 건물들 사이에서 옛 성곽의 튼튼한 모습을 직접 확인할 수 있는 소중한 유적입니다.',
+    description: '조선 시대에 마을 사람들을 지키려고 돌로 쌓은 성이에요. 거제를 다스리던 관청이 성 안에 있었어요. 지금은 거제시청 옆에 일부가 남아 있어요.',
     lat: 34.882500, lng: 128.621389, icon: '🏯',
     source: '국가유산포털',
     grade: 'all',
@@ -423,7 +423,7 @@ export const heritages: MapContent[] = [
   },
   {
     id: 'h22', name: '거제 다대산성', contentType: 'heritage',
-    description: '바다가 훤히 보이는 남쪽 산등성이에 돌로 쌓은 성이에요. 해안가로 침입하는 적들을 감시하고 막아내는 중요한 역할을 했죠. 성벽을 따라 걸으면 가슴이 탁 트이는 거제 바다 풍경을 감상할 수 있습니다.',
+    description: '남쪽 바다가 보이는 산에 돌로 쌓은 성이에요. 신라 사람들이 성을 쌓던 방법으로 만들었어요.',
     lat: 34.746667, lng: 128.638056, icon: '🏯',
     source: '국가유산포털',
     grade: 'all',
@@ -431,7 +431,7 @@ export const heritages: MapContent[] = [
   },
   {
     id: 'h23', name: '거제 옥포성', contentType: 'heritage',
-    description: '이순신 장군님이 임진왜란에서 첫 승리를 거둔 옥포해전의 현장을 내려다보는 성이에요. 우리 바다를 지켜낸 조상들의 용기와 나라를 사랑하는 마음을 되새겨볼 수 있는 뜻깊은 장소입니다.',
+    description: '옥포 바다를 지키던 수군이 머물던 성이에요. 조선 시대에 일본 해적을 막으려고 돌로 쌓았어요.',
     lat: 34.896111, lng: 128.694722, icon: '🏯',
     source: '국가유산포털',
     grade: 'all',
@@ -439,7 +439,7 @@ export const heritages: MapContent[] = [
   },
   {
     id: 'h24', name: '거제 지세포리 창고', contentType: 'heritage',
-    description: '백성들이 세금으로 낸 곡식을 배에 싣기 전까지 보관하던 조선 시대의 창고예요. 바닷가 마을의 경제 활동과 역사를 보여주며, 곡식을 안전하게 보관하려 했던 조상들의 생활 방식을 엿볼 수 있습니다.',
+    description: '백성들이 세금으로 낸 곡식을 모아 두던 창고예요. 곡식은 이곳에서 배에 실어 옮겼어요.',
     lat: 34.829444, lng: 128.711944, icon: '📜',
     source: '국가유산포털',
     grade: 'all',
@@ -447,7 +447,7 @@ export const heritages: MapContent[] = [
   },
   {
     id: 'h25', name: '거제 와현 봉수대', contentType: 'heritage',
-    description: '일운면 바닷가 산 위에 있는 봉수대로, 거제 남쪽 바다의 소식을 전달하는 징검다리 역할을 했어요. 바다와 하늘이 만나는 멋진 풍경 속에 자리 잡고 있어 옛날 통신 수단의 신비로움을 더해줍니다.',
+    description: '와현마을 가까운 산 위에 있는 봉수대예요. 불과 연기로 바다의 소식을 알렸어요. 둘레에 쌓은 돌담이 잘 남아 있어요.',
     lat: 34.811667, lng: 128.713333, icon: '🔥',
     source: '국가유산포털',
     grade: 'all',
@@ -455,7 +455,7 @@ export const heritages: MapContent[] = [
   },
   {
     id: 'h26', name: '거제 지세포 봉수대', contentType: 'heritage',
-    description: '지세포성을 지키는 군사들과 긴밀하게 소통하던 봉수대예요. 위험이 닥치면 연기를 높이 피워 마을 사람들에게 알렸던 옛날의 경보 시스템으로, 조상들의 지혜로운 통신 방법을 보여줍니다.',
+    description: '지세포 바다가 보이는 산꼭대기에 있는 봉수대예요. 위험한 일이 생기면 불과 연기로 알렸어요.',
     lat: 34.825278, lng: 128.718889, icon: '🔥',
     source: '국가유산포털',
     grade: 'all',
@@ -463,7 +463,7 @@ export const heritages: MapContent[] = [
   },
   {
     id: 'h27', name: '거제 가배량진성', contentType: 'heritage',
-    description: '임진왜란 때 수군들이 머물며 바다를 지키던 중요한 성이에요. 전라좌수영의 본부가 한때 이곳에 있기도 했답니다. 우리 수군들이 거친 파도를 이겨내며 나라를 지켰던 기운이 성벽 곳곳에 남아있습니다.',
+    description: '1490년에 바다를 지키려고 쌓은 성이에요. 한산도와 거제 사이의 길목에 있어서 아주 중요했어요. 수군을 이끄는 본부로도 쓰였어요.',
     lat: 34.793333, lng: 128.566667, icon: '🏯',
     source: '국가유산포털',
     grade: 'all',
@@ -471,7 +471,7 @@ export const heritages: MapContent[] = [
   },
   {
     id: 'h28', name: '거제 구영등성', contentType: 'heritage',
-    description: '거제도 북쪽 바다를 지키기 위해 쌓은 조선 시대의 성이에요. \'구영등\'은 옛날 영등진이라는 뜻을 가지고 있으며, 일본에서 건너오는 배들을 감시하고 막아냈던 튼튼한 방패 역할을 했습니다.',
+    description: '거제도의 북쪽 끝에서 바다를 지키던 성이에요. 1490년에 쌓았어요. 지금은 성벽의 아랫부분이 남아 있어요.',
     lat: 35.011667, lng: 128.653333, icon: '🏯',
     source: '국가유산포털',
     grade: 'all',
@@ -479,7 +479,7 @@ export const heritages: MapContent[] = [
   },
   {
     id: 'h29', name: '거제 구소등성', contentType: 'heritage',
-    description: '거제면 서정리에 있는 성곽 유적으로, 거제현 관아를 보호하기 위해 세워졌어요. 주변 마을과 행정 중심지를 지켰던 이 성곽은 조상들이 거제의 중심을 얼마나 소중히 여겼는지 잘 보여줍니다.',
+    description: '거제면에 남아 있는 옛 성터예요. 가까이에 있던 관청과 마을을 지켰어요.',
     lat: 34.862222, lng: 128.583333, icon: '🏯',
     source: '국가유산포털',
     grade: 'all',
@@ -487,7 +487,7 @@ export const heritages: MapContent[] = [
   },
   {
     id: 'h30', name: '거제 장문포 왜성', contentType: 'heritage',
-    description: '임진왜란 때 일본군이 거제도에 들어와 쌓은 성이에요. 아픈 역사의 흔적이지만, 다시는 이런 일이 반복되지 않도록 우리가 꼭 기억하고 배워야 할 역사의 산 교육장입니다.',
+    description: '임진왜란 때 일본군이 쌓은 성이에요. “왜성”은 일본군이 쌓은 성이라는 뜻이에요. 아픈 역사를 잊지 않으려고 보호하고 있어요.',
     lat: 34.996111, lng: 128.666667, icon: '🏯',
     source: '국가유산포털',
     grade: 'all',
@@ -495,7 +495,7 @@ export const heritages: MapContent[] = [
   },
   {
     id: 'h31', name: '거제 영등진 객사', contentType: 'heritage',
-    description: '둔덕면 영등진에 있던 나랏일 관리들의 숙소예요. 관리들이 쉬어가기도 하고 중요한 업무를 보기도 했던 곳입니다. 조선 시대 나무 건물의 소박하고 단정한 모습을 관찰할 수 있는 귀한 유산입니다.',
+    description: '나랏일을 하러 온 관리들이 묵던 건물이에요. 조선 시대에 나무로 지었어요.',
     lat: 34.866667, lng: 128.508333, icon: '🏛️',
     source: '국가유산포털',
     grade: 'all',
@@ -503,7 +503,7 @@ export const heritages: MapContent[] = [
   },
   {
     id: 'h32', name: '세진암 목조여래삼존불', contentType: 'heritage',
-    description: '세진암이라는 절에 모셔진 세 분의 부처님 동상이에요. 나무를 정성껏 깎아 만든 뒤 금칠을 하여 완성했답니다. 부처님의 온화하고 인자한 표정이 보는 사람의 마음을 아주 편안하게 해줍니다.',
+    description: '세진암이라는 절에 있는 부처님 세 분의 조각이에요. 1703년에 향나무를 깎아 만들었어요. 머리, 몸, 팔을 따로 만들어 맞추었어요.',
     lat: 34.855278, lng: 128.596667, icon: '🙏',
     source: '국가유산포털',
     grade: 'all',
@@ -511,7 +511,7 @@ export const heritages: MapContent[] = [
   },
   {
     id: 'h33', name: '외포리 석조약사여래좌상', contentType: 'heritage',
-    description: '돌로 만든 부처님 상으로, 사람들의 병을 고쳐준다는 의미를 가진 약사여래 부처님이에요. 옛사람들이 건강과 행복을 빌며 정성스럽게 기도를 올렸던 조상들의 간절한 마음이 담겨 있습니다.',
+    description: '돌에 새긴 부처님이에요. 약사여래는 아픈 사람을 낫게 해 준다고 믿던 부처님이에요. 사람들은 건강하게 해 달라고 빌었어요.',
     lat: 34.831111, lng: 128.711111, icon: '🙏',
     source: '국가유산포털',
     grade: 'all',
@@ -519,7 +519,7 @@ export const heritages: MapContent[] = [
   },
   {
     id: 'h34', name: '오량리 석조여래좌상', contentType: 'heritage',
-    description: '오량마을을 지켜주는 아주 오래된 돌부처님이에요. 오랜 세월을 거치며 모습이 조금 변했지만, 여전히 마을의 평화와 안녕을 기원하며 인자한 미소로 우리를 반겨주고 계십니다.',
+    description: '1950년쯤 오량리 산에서 찾은 큰 돌부처예요. 고려 시대에 만든 것으로 짐작해요. 연꽃무늬 받침 위에 앉아 있어요.',
     lat: 34.902222, lng: 128.513333, icon: '🙏',
     source: '국가유산포털',
     grade: 'all',
@@ -527,7 +527,7 @@ export const heritages: MapContent[] = [
   },
   {
     id: 'h35', name: '거제 외간리 동백나무', contentType: 'heritage',
-    description: '나이가 아주 많고 키가 큰 두 그루의 동백나무가 다정하게 서 있어요. 겨울마다 빨간 꽃을 피워 마을을 아름답게 장식하며, 수백 년 동안 마을 사람들과 함께해온 고마운 나무입니다.',
+    description: '동백나무 두 그루가 마주 보고 서 있어요. 마을 사람들은 “부부나무”라고 불러요. 나이는 200살쯤이에요.',
     lat: 34.865556, lng: 128.578889, icon: '🌳',
     source: '국가유산포털',
     grade: 'all',
@@ -535,7 +535,7 @@ export const heritages: MapContent[] = [
   },
   {
     id: 'h36', name: '거제 아주동 고분군', contentType: 'heritage',
-    description: '신라 시대와 고려 시대에 살았던 조상들의 무덤이 모여 있는 곳이에요. 이곳에서 출토된 유물들은 아주 오래전 거제 사람들이 어떤 물건을 쓰고 어떤 생활을 했는지 알려주는 아주 중요한 단서가 됩니다.',
+    description: '아주 오래된 무덤이 모여 있는 곳이에요. 청동기 시대의 고인돌과 신라 시대의 무덤이 함께 있어요. 옛날 그릇과 돌 도구도 나왔어요.',
     lat: 34.881111, lng: 128.685556, icon: '⚱️',
     source: '국가유산포털',
     grade: 'all',
@@ -543,7 +543,7 @@ export const heritages: MapContent[] = [
   },
   {
     id: 'h37', name: '거제 지세포리 지석묘', contentType: 'heritage',
-    description: '청동기 시대의 무덤인 고인돌이에요. 엄청나게 큰 바위를 어떻게 옮겨서 만들었을지 생각하면 조상들의 지혜와 단합된 힘에 저절로 감탄하게 되는 신비로운 유적입니다.',
+    description: '청동기 시대의 무덤인 고인돌이에요. 바닷가 들판에 두 개가 있어요. 큰 돌은 길이가 3m나 돼요.',
     lat: 34.828889, lng: 128.712222, icon: '🪨',
     source: '국가유산포털',
     grade: 'all',
@@ -551,7 +551,7 @@ export const heritages: MapContent[] = [
   },
   {
     id: 'h38', name: '거제 학산리 지석묘', contentType: 'heritage',
-    description: '둔덕면 학산마을 들판을 지키고 있는 고인돌이에요. 덮개돌을 고임돌이 받치고 있는 전형적인 형태를 보여주며, 선사 시대 거제에 살았던 힘센 지도자의 무덤이었을 것으로 추측됩니다.',
+    description: '학산마을 밭에 있는 고인돌이에요. 모두 네 개가 있어요. 청동기 시대에 힘 있는 사람의 무덤이었을 거예요.',
     lat: 34.846667, lng: 128.483333, icon: '🪨',
     source: '국가유산포털',
     grade: 'all',
@@ -559,7 +559,7 @@ export const heritages: MapContent[] = [
   },
   {
     id: 'h39', name: '거제 하청 북사지', contentType: 'heritage',
-    description: '하청면 북사마을에 있었던 옛 절터예요. 지금은 비록 건물은 사라지고 없지만, 땅속에서 발견된 기와나 주춧돌을 통해 옛날에 아주 웅장하고 큰 절이 이곳에 있었음을 알 수 있습니다.',
+    description: '고려 시대에 “북사”라는 절이 있던 자리예요. 지금은 건물은 없고 기둥을 받치던 돌과 계단이 남아 있어요.',
     lat: 34.945556, lng: 128.638889, icon: '🏛️',
     source: '국가유산포털',
     grade: 'all',
@@ -567,7 +567,7 @@ export const heritages: MapContent[] = [
   },
   {
     id: 'h40', name: '거제 외도 공룡발자국', contentType: 'heritage',
-    description: '아름다운 섬 외도의 바닷가 바위 위에는 진짜 공룡 발자국이 선명하게 남아있어요! 아주 먼 옛날 거제가 공룡들의 놀이터였다는 것을 알려주는 신기하고 귀중한 자연의 기록입니다.',
+    description: '외도 바닷가 바위에 남은 공룡 발자국이에요. 아주 먼 옛날 이곳에 공룡이 많이 살았다는 것을 알려 줘요.',
     lat: 34.812222, lng: 128.745556, icon: '🦕',
     source: '국가유산포털',
     grade: 'all',
@@ -575,7 +575,7 @@ export const heritages: MapContent[] = [
   },
   {
     id: 'h41', name: '명진리 느티나무', contentType: 'heritage',
-    description: '600살이 넘은 커다란 정자나무로 마을의 수호신 같은 존재예요. 여름이면 마을 사람들에게 시원한 그늘을 내어주는 고마운 쉼터이며, 긴 세월 동안 거제의 역사를 지켜본 늠름한 나무입니다.',
+    description: '600살쯤 된 커다란 느티나무예요. 가지가 넓게 퍼져 초록색 우산 같아요. 마을 사람들은 이 나무가 마을을 지켜 준다고 믿었어요.',
     lat: 34.842222, lng: 128.601111, icon: '🌳',
     source: '국가유산포털',
     grade: 'all',
@@ -583,7 +583,7 @@ export const heritages: MapContent[] = [
   },
   {
     id: 'h42', name: '윤돌섬 상록수림', contentType: 'heritage',
-    description: '구조라 해변 앞 윤돌섬을 뒤덮고 있는 푸른 숲이에요. 사계절 내내 잎이 푸른 나무들이 가득해 겨울에도 생명력이 넘친답니다. 사람의 손길이 닿지 않은 깨끗한 자연의 모습을 간직하고 있어요.',
+    description: '구조라 앞바다의 작은 섬 윤돌섬에 있는 숲이에요. 동백나무처럼 일 년 내내 잎이 푸른 나무가 가득해요. 사람은 살지 않아요.',
     lat: 34.808889, lng: 128.701111, icon: '🌿',
     source: '국가유산포털',
     grade: 'all',
@@ -591,7 +591,7 @@ export const heritages: MapContent[] = [
   },
   {
     id: 'h43', name: '한내리 모감주나무군', contentType: 'heritage',
-    description: '여름이면 노란 꽃이 피는 모감주나무들이 모여 자라고 있어요. 이 나무의 열매는 아주 단단해서 옛날에 스님들이 염주를 만들 때 쓰기도 했답니다. 바닷바람을 이겨내며 자라는 나무들의 강인함을 느껴보세요.',
+    description: '여름에 노란 꽃이 피는 모감주나무 숲이에요. 까맣고 단단한 열매로 스님들이 염주를 만들었어요. 바닷가에서 큰 파도도 막아 줘요.',
     lat: 34.931111, lng: 128.625556, icon: '🌳',
     source: '국가유산포털',
     grade: 'all',
@@ -599,7 +599,7 @@ export const heritages: MapContent[] = [
   },
   {
     id: 'h44', name: '거제 연안 아비 도래지', contentType: 'heritage',
-    description: '추운 겨울을 나기 위해 시베리아에서 멀리 날아온 \'아비\'라는 새들이 쉬어가는 바다예요. 깨끗하고 먹이가 풍부한 거제 바다가 새들에게는 최고의 휴양지랍니다. 새들을 조용히 지켜보며 자연을 보호해요.',
+    description: '겨울에 “아비”라는 새가 찾아오는 바다예요. 추운 북쪽에서 날아와 겨울을 지내고 돌아가요. 조용히 지켜봐 주세요.',
     lat: 34.811111, lng: 128.711111, icon: '🐦',
     source: '국가유산포털',
     grade: 'all',
@@ -607,7 +607,7 @@ export const heritages: MapContent[] = [
   },
   {
     id: 'h45', name: '거제 장흥사 탱화', contentType: 'heritage',
-    description: '장흥사라는 절에 보관된 커다란 불교 그림이에요. 화려한 색과 정교한 붓터치로 부처님과 여러 신의 모습을 장엄하게 그려냈죠. 옛날 화가들의 뛰어난 예술 기술과 정성을 엿볼 수 있는 소중한 작품입니다.',
+    description: '1822년에 그린 불교 그림이에요. 가운데에 지장보살이 있고 둘레에 여러 사람이 서 있어요. 빨강, 초록, 파랑을 많이 썼어요.',
     lat: 34.965556, lng: 128.682222, icon: '🎨',
     source: '국가유산포털',
     grade: 'all',
@@ -615,7 +615,7 @@ export const heritages: MapContent[] = [
   },
   {
     id: 'h46', name: '법집별행록절요병입사기', contentType: 'heritage',
-    description: '옛날 스님들이 공부하던 지혜로운 말씀이 담긴 책이에요. 올바르게 살아가기 위한 가르침을 정성스럽게 기록해 두었답니다. 한 자 한 자 정성을 다해 쓴 글씨에서 옛사람들의 배움에 대한 열정을 느낄 수 있어요.',
+    description: '옛날 스님들이 공부하던 책이에요. 1588년에 나무판에 글자를 새겨 찍었어요. 책을 읽은 사람들이 적어 둔 글도 남아 있어요.',
     lat: 34.868889, lng: 128.628889, icon: '📚',
     source: '국가유산포털',
     grade: 'all',
@@ -623,7 +623,7 @@ export const heritages: MapContent[] = [
   },
   {
     id: 'h47', name: '지장보살본원경', contentType: 'heritage',
-    description: '부모님의 은혜를 생각하고 착한 일을 많이 하라는 가르침이 담긴 불교 책이에요. 아주 오랜 세월 동안 전해 내려온 이 책은 우리에게 올바른 마음가짐이 무엇인지 다시 한번 생각하게 해줍니다.',
+    description: '부모님의 은혜를 생각하고 착하게 살라는 가르침이 담긴 불교 책이에요. 나무판에 글자를 새겨 찍었어요.',
     lat: 34.868889, lng: 128.628889, icon: '📚',
     source: '국가유산포털',
     grade: 'all',
@@ -631,7 +631,7 @@ export const heritages: MapContent[] = [
   },
   {
     id: 'h48', name: '하동 법성선원', contentType: 'heritage',
-    description: '조용하고 평화로운 절로, 마음을 가라앉히고 나를 돌아보는 공부를 하는 곳이에요. 절 주변의 아름다운 자연풍경과 고요한 분위기가 마음을 정화해 주는 특별한 장소입니다.',
+    description: '하동에 있는 조용한 절이에요. 스님들이 마음을 닦으며 공부하는 곳이에요.',
     lat: 34.795556, lng: 128.602222, icon: '🏛️',
     source: '국가유산포털',
     grade: 'all',
@@ -639,7 +639,7 @@ export const heritages: MapContent[] = [
   },
   {
     id: 'h49', name: '거제 신선대', contentType: 'heritage',
-    description: '신선들이 내려와 놀았다는 전설이 있을 만큼 환상적인 경치를 자랑하는 바위 언덕이에요. 층층이 쌓인 거대한 바위들이 마치 큰 계단처럼 보이며, 파란 바다와 어우러진 모습이 정말 장관입니다.',
+    description: '바닷가에 있는 넓고 큰 바위예요. 신선이 내려와 놀았다는 이야기가 전해요. 바위가 계단처럼 층층이 쌓여 있어요.',
     lat: 34.725556, lng: 128.658889, icon: '🏞️',
     source: '국가유산포털',
     grade: 'all',
@@ -647,7 +647,7 @@ export const heritages: MapContent[] = [
   },
   {
     id: 'h50', name: '거제 바람의 언덕', contentType: 'heritage',
-    description: '바닷바람이 시원하게 불어오는 초록빛 언덕으로, 큰 풍차가 돌아가는 모습이 마치 동화 속 풍경 같아요. 탁 트인 바다 전망이 매우 아름다워 거제를 방문하는 사람들이 가장 좋아하는 명소 중 하나입니다.',
+    description: '바닷바람이 시원하게 부는 풀밭 언덕이에요. 큰 풍차가 있어요. 언덕에서 파란 바다가 넓게 보여요.',
     lat: 34.728889, lng: 128.661111, icon: '🏞️',
     source: '국가유산포털',
     grade: 'all',
@@ -655,7 +655,7 @@ export const heritages: MapContent[] = [
   },
   {
     id: 'h51', name: '거제 장승포등대', contentType: 'heritage',
-    description: '장승포항을 드나드는 배들의 길잡이가 되어주는 하얀 등대예요. 일제강점기에 세워져 오랜 시간 동안 바닷길을 밝혀온 역사적인 시설로, 우리 근대 역사의 모습을 조용히 간직하고 있습니다.',
+    description: '장승포항에 드나드는 배에 길을 알려 주는 하얀 등대예요. 밤이 되면 불빛을 비춰요.',
     lat: 34.871111, lng: 128.735556, icon: '🗼',
     source: '국가유산포털',
     grade: 'all',
@@ -663,7 +663,7 @@ export const heritages: MapContent[] = [
   },
   {
     id: 'h52', name: '청곡리 고분군', contentType: 'heritage',
-    description: '청곡리 산자락에 위치한 옛사람들의 무덤들이에요. 이 무덤들 속에서 발견된 옛 물건들은 아주 먼 옛날 거제 사람들이 어떤 풍습을 가지고 살았는지 알려주는 소중한 역사 자료가 됩니다.',
+    description: '청곡리 산자락에 있는 옛 무덤들이에요. 무덤에서 나온 물건으로 옛사람들의 생활을 알 수 있어요.',
     lat: 34.916667, lng: 128.533333, icon: '⚱️',
     source: '국가유산포털',
     grade: 'all',
@@ -671,7 +671,7 @@ export const heritages: MapContent[] = [
   },
   {
     id: 'h53', name: '방하리 고분군', contentType: 'heritage',
-    description: '둔덕면 방하리에 모여 있는 옛 조상들의 무덤 유적이에요. 무덤의 모양과 위치를 통해 우리 고장의 옛 주인들이 누구였는지 탐구해 볼 수 있는 역사의 신비로움이 가득한 곳입니다.',
+    description: '1,400년도 더 된 옛 무덤이 모여 있는 곳이에요. 거제에서 힘이 셌던 사람들의 무덤이에요. 지금도 땅을 파며 연구하고 있어요.',
     lat: 34.858889, lng: 128.491111, icon: '⚱️',
     source: '국가유산포털',
     grade: 'all',
@@ -679,7 +679,7 @@ export const heritages: MapContent[] = [
   },
   {
     id: 'h54', name: '거제 지세포진성', contentType: 'heritage',
-    description: '조선 시대 수군들이 머물며 바다를 지켰던 군사 기지 성곽이에요. 바다를 침범하는 해적들을 막아내기 위해 성벽을 높고 두껍게 쌓았으며, 우리 바다를 지키려 했던 조상들의 굳센 용기를 느낄 수 있습니다.',
+    description: '지세포 바다를 지키던 수군의 성이에요. 조선 시대에 약 2만 5천 명이 힘을 모아 쌓았어요. 동쪽 성벽이 잘 남아 있어요.',
     lat: 34.832222, lng: 128.718889, icon: '🏯',
     source: '국가유산포털',
     grade: 'all',
@@ -691,15 +691,15 @@ export const heritages: MapContent[] = [
 export const pastPresent: MapContent[] = [
   {
     id: 'pp1', name: '거제포로수용소', contentType: 'pastpresent',
-    description: '한국전쟁(1950~1953) 당시 17만여 명의 포로를 수용했던 곳입니다. 현재는 유적공원으로 조성되어 전쟁의 아픔과 평화의 소중함을 배울 수 있습니다.',
+    description: '한국전쟁(1950~1953) 때 잡힌 군인(포로)들이 지내던 곳이에요. 가장 많을 때는 약 17만 명이 있었어요. 지금은 건물 일부만 남고 공원이 되었어요.',
     lat: 34.8764, lng: 128.6254, icon: '📷',
-    oldImageCaption: '1951년 거제포로수용소 전경',
+    oldImageCaption: '1951년 거제도 포로수용소',
     grade: 'all',
     referenceUrl: 'https://www.pow.or.kr',
   },
   {
     id: 'pp2', name: '옥포조선소', contentType: 'pastpresent',
-    description: '1973년 옥포조선소 공사가 시작되어 1981년에 완성되면서, 작은 어촌이었던 옥포가 세계적인 조선소 도시로 바뀌었습니다. 지금은 한화오션이 운영합니다.',
+    description: '옥포는 원래 작은 바닷가 마을이었어요. 1973년부터 조선소를 짓기 시작해 1981년에 완성했어요. 지금은 큰 배를 만드는 도시가 되었어요.',
     lat: 34.9100, lng: 128.7200, icon: '📷',
     oldImageCaption: '1970년대 옥포 어촌 마을',
     grade: 'all',
@@ -707,7 +707,7 @@ export const pastPresent: MapContent[] = [
   },
   {
     id: 'pp3', name: '거제대교', contentType: 'pastpresent',
-    description: '1971년 개통된 거제대교는 거제도와 통영을 연결한 최초의 다리입니다. 이전에는 배로만 오갈 수 있었습니다. 1999년에는 신거제대교도 놓였습니다.',
+    description: '거제와 통영을 이은 첫 번째 다리예요. 1971년에 놓였어요. 그전에는 배를 타야만 건널 수 있었어요. 1999년에는 바로 옆에 신거제대교도 놓였어요.',
     lat: 34.8400, lng: 128.4800, icon: '📷',
     oldImageCaption: '1971년 거제대교 개통식',
     grade: 'all',
@@ -715,7 +715,7 @@ export const pastPresent: MapContent[] = [
   },
   {
     id: 'pp4', name: '고현 시가지', contentType: 'pastpresent',
-    description: '거제시의 행정 중심지인 고현은 1970년대까지 작은 읍 수준이었으나, 조선소 건설과 함께 급속히 도시화되었습니다.',
+    description: '거제시청이 있는 거제의 중심지예요. 옛날에는 작은 마을이었어요. 조선소가 생긴 뒤 사람이 많이 모여 큰 시내가 되었어요.',
     lat: 34.8854, lng: 128.6240, icon: '📷',
     oldImageCaption: '1980년대 고현 시가지',
     grade: 'all',
@@ -723,9 +723,9 @@ export const pastPresent: MapContent[] = [
   },
   {
     id: 'pp5', name: '장승포항', contentType: 'pastpresent',
-    description: '예로부터 거제도의 관문 역할을 했던 항구입니다. 부산과 거제를 잇는 여객선이 운항하던 곳으로, 현재도 외도 관광 유람선이 출발합니다.',
+    description: '옛날에 부산에서 배를 타고 오면 내리던 항구예요. 지금은 외도로 가는 배가 떠나요.',
     lat: 34.8678, lng: 128.7296, icon: '📷',
-    oldImageCaption: '1960년대 장승포항',
+    oldImageCaption: '1950년대 장승포항',
     grade: 'all',
     referenceUrl: 'https://tour.geoje.go.kr',
   },
@@ -735,56 +735,56 @@ export const pastPresent: MapContent[] = [
 export const natureContent: MapContent[] = [
   {
     id: 'nat1', name: '계룡산(566m)', contentType: 'nature',
-    description: '거제시 최고봉으로, 산세가 닭의 볏과 용의 형상을 닮았다 하여 계룡산이라 불립니다. 다양한 등산로가 있으며, 정상에서 거제도 전경을 조망할 수 있습니다.',
+    description: '거제도 가운데에 있는 높이 566m의 산이에요. 산 모양이 닭의 볏과 용을 닮아 “계룡산”이라고 불러요.',
     lat: 34.8710, lng: 128.6076, icon: '⛰️',
     grade: 'all',
     referenceUrl: 'https://tour.geoje.go.kr',
   },
   {
     id: 'nat2', name: '노자산(565m)', contentType: 'nature',
-    description: '거제도 두 번째 높은 산으로, 정상에서 남해바다와 거제도 일대를 한눈에 볼 수 있습니다. 사계절 등산을 즐길 수 있는 명산입니다.',
+    description: '거제도 남쪽에 있는 높이 565m의 산이에요. 꼭대기에서 남쪽 바다와 섬들이 보여요.',
     lat: 34.7845, lng: 128.6162, icon: '⛰️',
     grade: 'all',
     referenceUrl: 'https://tour.geoje.go.kr',
   },
   {
     id: 'nat3', name: '대금산(437m)', contentType: 'nature',
-    description: '거제도 남서쪽에 위치한 산으로, 정상에서 다도해의 아름다운 전경을 감상할 수 있습니다. 산에서 금이 많이 났다 하여 대금산이라 불립니다.',
+    description: '거제도 북쪽에 있는 높이 437m의 산이에요. 산에서 금이 많이 났다고 해서 “대금산”이라고 불러요.',
     lat: 34.7600, lng: 128.6200, icon: '⛰️',
     grade: 'all',
     referenceUrl: 'https://tour.geoje.go.kr',
   },
   {
     id: 'nat4', name: '거제 해안 습지', contentType: 'nature',
-    description: '거제도 곳곳에 발달한 해안 습지는 다양한 철새와 해양 생물이 서식하는 생태 보고입니다. 갯벌에서 조개, 게 등을 관찰할 수 있습니다.',
+    description: '바닷물과 땅이 만나는 축축한 땅이에요. 조개와 게가 살고, 먹이를 찾아 새들이 날아와요.',
     lat: 34.9200, lng: 128.6000, icon: '🦀',
     grade: 'all',
     referenceUrl: 'https://tour.geoje.go.kr',
   },
   {
     id: 'nat5', name: '동백나무 군락지', contentType: 'nature',
-    description: '거제도는 동백나무가 자생하는 남쪽 한계선에 위치해 있어, 겨울부터 봄까지 아름다운 동백꽃을 볼 수 있습니다. 지심도가 대표적입니다.',
+    description: '겨울부터 봄까지 빨간 동백꽃이 피는 숲이에요. 동백나무는 따뜻한 남쪽 바닷가를 좋아해요. 지심도가 유명해요.',
     lat: 34.8050, lng: 128.7300, icon: '🌺',
     grade: 'all',
     referenceUrl: 'https://tour.geoje.go.kr',
   },
   {
     id: 'nat6', name: '칠천도 갯벌', contentType: 'nature',
-    description: '칠천도 주변의 갯벌은 다양한 해양 생물이 서식하는 자연 생태계입니다. 썰물 때 넓은 갯벌이 드러나 자연관찰 학습에 좋습니다.',
+    description: '바닷물이 빠지면 나타나는 넓은 진흙 땅이에요. 갯벌에는 조개와 게 같은 생물이 많이 살아요.',
     lat: 34.9885, lng: 128.6358, icon: '🐚',
     grade: 'all',
     referenceUrl: 'https://tour.geoje.go.kr',
   },
   {
     id: 'nat7', name: '공곶이 수선화 군락', contentType: 'nature',
-    description: '일운면 공곶이에는 수선화, 동백 등이 자연적으로 군락을 이루고 있어 봄철 아름다운 꽃길을 걸을 수 있습니다.',
+    description: '봄에 노란 수선화가 가득 피는 곳이에요. 동백꽃도 함께 볼 수 있어요.',
     lat: 34.7680, lng: 128.7050, icon: '🌼',
     grade: 'all',
     referenceUrl: 'https://tour.geoje.go.kr',
   },
   {
     id: 'nat8', name: '구조라 해양생태', contentType: 'nature',
-    description: '구조라 앞바다는 맑은 수질과 풍부한 해양 생태계를 자랑합니다. 해양 생물 관찰과 스노클링을 즐길 수 있는 곳입니다.',
+    description: '구조라 앞바다는 물이 맑고 여러 바다 생물이 살아요. 물속 생물을 살펴볼 수 있어요.',
     lat: 34.8070, lng: 128.6929, icon: '🐠',
     grade: 'all',
     referenceUrl: 'https://tour.geoje.go.kr',

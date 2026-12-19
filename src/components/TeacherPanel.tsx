@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Copy, Download } from 'lucide-react';
 import { toast } from 'sonner';
-import { ACTIVITIES, getActivity, STANDARD_TOPICS } from '@/data/activities';
+import { ACTIVITIES } from '@/data/activities';
 import { buildLessonUrl } from '@/lib/studentStore';
 import { createQrMatrix } from '@/lib/qr';
 import ModalShell from './ModalShell';
@@ -66,24 +66,6 @@ const TeacherPanel = ({ schoolName, grade: initialGrade, onClose, onBack }: { sc
             ? <svg viewBox={`0 0 ${size} ${size}`} shapeRendering="crispEdges" className="mx-auto h-56 w-56 rounded-xl border bg-white" role="img" aria-label="수업 링크 QR 코드"><path d={path} fill="#000" /></svg>
             : <p className="text-sm text-muted-foreground">주소가 길어 QR을 만들 수 없어요. 링크를 이용해 주세요.</p>}
         </div>
-      </section>
-
-      <section className="mt-5">
-        <h3 className="mb-1 text-lg font-bold text-foreground">성취기준별 활동</h3>
-        <p className="mb-2 text-sm text-muted-foreground">주제는 내용을 짧게 줄인 말이에요. 수업안에는 교육과정 고시의 문장을 확인해 써 주세요.</p>
-        <ul className="divide-y rounded-xl border">
-          {Object.entries(STANDARD_TOPICS).map(([code, topic]) => (
-            <li key={code} className="flex flex-col gap-1.5 p-3 sm:flex-row sm:items-center">
-              <p className="text-sm sm:w-64"><b className="text-primary">[{code}]</b> <span className="text-foreground">{topic}</span></p>
-              <div className="flex flex-1 flex-wrap gap-1.5">
-                {ACTIVITIES.filter((a) => a.standards.includes(code)).map((a) => (
-                  <button key={a.id} type="button" onClick={() => { if (!getActivity(a.id)!.grades.includes(grade)) setGrade(a.grades[0]); setActivityId(a.id); toast.success(`‘${a.title}’ 링크를 만들었어요`); }}
-                    className="chip bg-muted text-foreground">{a.emoji} {a.title}</button>
-                ))}
-              </div>
-            </li>
-          ))}
-        </ul>
       </section>
     </ModalShell>
   );

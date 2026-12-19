@@ -18,8 +18,6 @@ export interface Activity {
   summary: string;
   group: ActivityGroup;
   grades: (3 | 4)[];
-  /** 관련 성취기준 번호 */
-  standards: string[];
   /** 있으면 활동지, 없으면 전용 화면 */
   steps?: ActivityStep[];
   poster?: boolean;
@@ -38,7 +36,7 @@ const FEELINGS: ChoiceOption[] = [
 
 export const ACTIVITIES: Activity[] = [
   {
-    id: 'feeling', title: '내 마음 지도', emoji: '💛', group: '탐험 미션', grades: both, standards: ['4사01-01', '4사01-02'],
+    id: 'feeling', title: '내 마음 지도', emoji: '💛', group: '탐험 미션', grades: both,
     summary: '좋아하는 곳과 더 좋아졌으면 하는 곳에 내 느낌을 남겨요.',
     steps: [
       { id: 'like', kind: 'place', title: '내가 좋아하는 곳을 골라요', from: ['place', 'heritage', 'nature'], min: 1, max: 3, notePrompt: '그곳에서 무엇을 했나요? 왜 좋은가요?' },
@@ -49,7 +47,7 @@ export const ACTIVITIES: Activity[] = [
     ],
   },
   {
-    id: 'heritage-mission', title: '국가유산 조사하기', emoji: '🏛️', group: '탐험 미션', grades: both, standards: ['4사06-01'],
+    id: 'heritage-mission', title: '국가유산 조사하기', emoji: '🏛️', group: '탐험 미션', grades: both,
     summary: '국가유산 3곳을 찾아 특징과 공통점을 정리해요.',
     steps: [
       { id: 'pick', kind: 'place', title: '조사할 국가유산 3곳을 골라요', from: ['heritage'], min: 3, max: 3, notePrompt: '언제, 무엇을 위해 만들었나요? 어떻게 생겼나요?' },
@@ -59,7 +57,7 @@ export const ACTIVITIES: Activity[] = [
     ],
   },
   {
-    id: 'field-trip', title: '답사 계획서', emoji: '🧭', group: '탐험 미션', grades: both, standards: ['4사06-02'],
+    id: 'field-trip', title: '답사 계획서', emoji: '🧭', group: '탐험 미션', grades: both,
     summary: '가 볼 곳, 조사할 것, 준비물을 정해 답사 계획을 세워요.',
     steps: [
       { id: 'goal', kind: 'text', title: '무엇을 알아보러 가나요?', placeholder: '답사의 목적을 써요.' },
@@ -72,7 +70,7 @@ export const ACTIVITIES: Activity[] = [
     ],
   },
   {
-    id: 'change-mission', title: '달라진 우리 고장', emoji: '⏳', group: '탐험 미션', grades: both, standards: ['4사02-03', '4사04-02'],
+    id: 'change-mission', title: '달라진 우리 고장', emoji: '⏳', group: '탐험 미션', grades: both,
     summary: '옛날과 오늘날을 견주어 무엇이 왜 달라졌는지 써요.',
     steps: [
       { id: 'pick', kind: 'place', title: '달라진 곳을 골라요', from: ['pastpresent', 'heritage'], min: 1, max: 2, notePrompt: '옛날에는 어떤 모습이었나요? 지금은 어떤가요?' },
@@ -82,7 +80,7 @@ export const ACTIVITIES: Activity[] = [
     ],
   },
   {
-    id: 'agency', title: '공공기관 알아보기', emoji: '🏢', group: '탐험 미션', grades: both, standards: ['4사08-02'],
+    id: 'agency', title: '공공기관 알아보기', emoji: '🏢', group: '탐험 미션', grades: both,
     summary: '공공기관이 우리를 위해 하는 일을 조사해요.',
     steps: [
       { id: 'pick', kind: 'place', title: '조사할 공공기관을 골라요', from: ['public'], min: 2, max: 3, notePrompt: '주민을 위해 어떤 일을 하나요?' },
@@ -91,7 +89,7 @@ export const ACTIVITIES: Activity[] = [
     ],
   },
   {
-    id: 'problem', title: '우리 지역 문제 해결', emoji: '🙋', group: '탐험 미션', grades: both, standards: ['4사09-01', '4사08-02', '4사01-02'],
+    id: 'problem', title: '우리 지역 문제 해결', emoji: '🙋', group: '탐험 미션', grades: both,
     summary: '문제 찾기, 원인, 해결 방법, 알릴 곳을 차례로 정해요.',
     steps: [
       { id: 'kind', kind: 'choice', title: '어떤 문제를 다룰까요?', options: [
@@ -105,7 +103,7 @@ export const ACTIVITIES: Activity[] = [
     ],
   },
   {
-    id: 'promo', title: '우리 지역 홍보 카드', emoji: '📣', group: '탐험 미션', grades: both, standards: ['4사09-02'],
+    id: 'promo', title: '우리 지역 홍보 카드', emoji: '📣', group: '탐험 미션', grades: both,
     summary: '우리 지역의 자랑거리를 골라 홍보 카드를 만들어요.', poster: true,
     steps: [
       { id: 'title', kind: 'text', title: '홍보 문구를 지어요', help: '짧고 기억하기 쉽게 써요.', placeholder: '푸른 바다와 만나는 거제!' },
@@ -117,7 +115,7 @@ export const ACTIVITIES: Activity[] = [
     ],
   },
   {
-    id: 'budget', title: '예산으로 체험 코스 짜기', emoji: '💰', group: '탐험 미션', grades: both, standards: ['4사07-01'],
+    id: 'budget', title: '예산으로 체험 코스 짜기', emoji: '💰', group: '탐험 미션', grades: both,
     summary: '정해진 돈으로 어디에 갈지 현명하게 골라요.',
     steps: [
       { id: 'want', kind: 'place', title: '가고 싶은 곳을 골라요', from: ['place', 'market', 'nature'], min: 2, max: 5, notePrompt: '왜 가고 싶나요?' },
@@ -126,7 +124,7 @@ export const ACTIVITIES: Activity[] = [
     ],
   },
   {
-    id: 'trade', title: '주고받는 우리 지역', emoji: '🔁', group: '탐험 미션', grades: [4], standards: ['4사07-02', '4사10-02'],
+    id: 'trade', title: '주고받는 우리 지역', emoji: '🔁', group: '탐험 미션', grades: [4],
     summary: '다른 시·군과 무엇을 주고받는지 조사해요.',
     steps: [
       { id: 'cities', kind: 'place', title: '교류를 알아볼 시·군을 골라요', help: '누르면 그 시·군의 산업과 특산물이 보여요.', from: ['city'], min: 2, max: 3, notePrompt: '우리 지역에 무엇을 보내 줄까요?' },
@@ -135,37 +133,17 @@ export const ACTIVITIES: Activity[] = [
       { id: 'why', kind: 'text', title: '왜 서로 주고받을까요?', placeholder: '지역마다 …' },
     ],
   },
-  { id: 'map-reading', title: '지도 읽기 연습', emoji: '🗺️', group: '놀이와 연습', grades: both, standards: ['4사05-01', '4사05-02'], summary: '방위, 기호, 축척 문제를 풀어요.' },
-  { id: 'heritage-sort', title: '국가유산 나누기', emoji: '🧩', group: '놀이와 연습', grades: both, standards: ['4사06-01'], summary: '국가유산을 알맞은 종류로 나눠요.' },
-  { id: 'quiz', title: '탐험 퀴즈', emoji: '🎯', group: '놀이와 연습', grades: both, standards: [], summary: '주제를 골라 퀴즈를 풀어요.' },
-  { id: 'past-present', title: '옛날과 오늘날', emoji: '📷', group: '자료 살펴보기', grades: both, standards: ['4사02-03', '4사04-02', '4사04-03'], summary: '연표, 교통과 통신의 변화, 사진을 비교해요.' },
-  { id: 'route', title: '경로 탐험', emoji: '🛣️', group: '자료 살펴보기', grades: both, standards: ['4사05-02', '4사06-02'], summary: '주제별 길을 따라 둘러봐요.' },
-  { id: 'origins', title: '지명 유래', emoji: '📍', group: '자료 살펴보기', grades: [3], standards: ['4사02-03'], summary: '마을 이름에 담긴 이야기를 읽어요.' },
-  { id: 'gyeongnam', title: '경남 시·군', emoji: '🏙️', group: '자료 살펴보기', grades: [4], standards: ['4사05-02', '4사10-01', '4사10-02'], summary: '18개 시·군과 읍·면·동을 알아봐요.' },
-  { id: 'city-compare', title: '두 시·군 비교', emoji: '⚖️', group: '자료 살펴보기', grades: [4], standards: ['4사10-01', '4사10-02'], summary: '두 곳을 나란히 놓고 견주어 봐요.' },
+  { id: 'map-reading', title: '지도 읽기 연습', emoji: '🗺️', group: '놀이와 연습', grades: both, summary: '방위, 기호, 축척 문제를 풀어요.' },
+  { id: 'heritage-sort', title: '국가유산 나누기', emoji: '🧩', group: '놀이와 연습', grades: both, summary: '국가유산을 알맞은 종류로 나눠요.' },
+  { id: 'quiz', title: '탐험 퀴즈', emoji: '🎯', group: '놀이와 연습', grades: both, summary: '주제를 골라 퀴즈를 풀어요.' },
+  { id: 'past-present', title: '옛날과 오늘날', emoji: '📷', group: '자료 살펴보기', grades: both, summary: '연표, 교통과 통신의 변화, 사진을 비교해요.' },
+  { id: 'route', title: '경로 탐험', emoji: '🛣️', group: '자료 살펴보기', grades: both, summary: '주제별 길을 따라 둘러봐요.' },
+  { id: 'origins', title: '지명 유래', emoji: '📍', group: '자료 살펴보기', grades: [3], summary: '마을 이름에 담긴 이야기를 읽어요.' },
+  { id: 'gyeongnam', title: '경남 시·군', emoji: '🏙️', group: '자료 살펴보기', grades: [4], summary: '18개 시·군과 읍·면·동을 알아봐요.' },
+  { id: 'city-compare', title: '두 시·군 비교', emoji: '⚖️', group: '자료 살펴보기', grades: [4], summary: '두 곳을 나란히 놓고 견주어 봐요.' },
 ];
 
 export const getActivity = (id?: string | null) => ACTIVITIES.find((a) => a.id === id) ?? null;
-
-/** 교사용 화면에 쓰는 성취기준 주제 (고시 문장을 옮긴 것이 아니라 내용을 짧게 줄인 말) */
-export const STANDARD_TOPICS: Record<string, string> = {
-  '4사01-01': '장소에 대한 경험과 느낌',
-  '4사01-02': '살기 좋은 곳 만들기',
-  '4사02-03': '과거의 모습과 변화',
-  '4사04-02': '교통의 변화와 생활',
-  '4사04-03': '통신의 변화와 생활',
-  '4사05-01': '지도의 기본 요소',
-  '4사05-02': '지리 정보 탐색',
-  '4사06-01': '지역의 문화유산',
-  '4사06-02': '문화유산 답사와 보존',
-  '4사07-01': '경제활동과 합리적 선택',
-  '4사07-02': '지역 사이의 교류',
-  '4사08-02': '주민 자치와 참여',
-  '4사09-01': '지역 문제 해결',
-  '4사09-02': '지역 알리기',
-  '4사10-01': '자연환경과 인문환경',
-  '4사10-02': '도시의 인구·교통·산업',
-};
 
 export function isStepDone(step: ActivityStep, answer?: StepAnswer): boolean {
   if (!answer) return false;

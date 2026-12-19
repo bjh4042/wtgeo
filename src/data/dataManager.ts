@@ -5,13 +5,15 @@ import { schools as defaultSchools, School, getInitialConsonant } from './school
 import { supabase } from '@/integrations/supabase/client';
 import { adminApi } from '@/lib/adminApi';
 import { getAppImageUrl } from "@/lib/imageUrl";
+import { withPhoto } from './photos';
 
 
 export const SCHOOLS_UPDATED_EVENT = 'geoje-schools-updated';
 export const PLACES_UPDATED_EVENT = 'geoje-places-updated';
 export const CONTENT_UPDATED_EVENT = 'geoje-content-updated';
 
-const allDefaultContent: MapContent[] = [...stories, ...placenames, ...heritages, ...pastPresent, ...natureContent];
+const basePlaces: Place[] = defaultPlaces.map(withPhoto);
+const allDefaultContent: MapContent[] = [...stories, ...placenames, ...heritages, ...pastPresent, ...natureContent].map(withPhoto);
 const defaultPlaceIds = new Set(defaultPlaces.map(p => p.id));
 const defaultContentIds = new Set(allDefaultContent.map(c => c.id));
 
@@ -19,6 +21,15 @@ const defaultContentIds = new Set(allDefaultContent.map(c => c.id));
 export function isDefaultPlaceId(id: string): boolean { return defaultPlaceIds.has(id); }
 /** 앱에 기본으로 들어 있는 콘텐츠인지 */
 export function isDefaultContentId(id: string): boolean { return defaultContentIds.has(id); }
+
+/**
+ * 기본 설명을 쉬운 말로 다시 쓴 때. 그보다 먼저 DB에 저장된 설명은 예전 기본 글을 베낀 것이라 쓰지 않는다.
+ * 관리자가 이 뒤에 고친 설명은 그대로 쓴다. (2026-12-19 에 견주어 보니 우체국 3곳의 낱말과 거제대교 설명만 달랐고, 새 글에 반영했다)
+ */
+const DESCRIPTIONS_UPDATED_AT = Date.parse('2026-12-19T06:00:00Z');
+function isOldText(row: { updated_at?: string | null }, isDefault: boolean): boolean {
+  return isDefault && !(Date.parse(row.updated_at ?? '') >= DESCRIPTIONS_UPDATED_AT);
+}
 
 // ─── In-memory caches ───
 let placeEditsCache: Record<string, Partial<Place>> = {};
@@ -140,14 +151,15 @@ export async function loadAllDataFromCloud(): Promise<void> {
       const edits: Record<string, Partial<Place>> = {};
       peRes.data.forEach((row: any) => {
         const edit: any = {};
+        const oldText = isOldText(row, defaultPlaceIds.has(row.place_id));
         if (row.name) edit.name = row.name;
-        if (row.description) edit.description = row.description;
+        if (row.description && !oldText) edit.description = row.description;
         if (row.address) edit.address = row.address;
         if (row.lat != null) edit.lat = Number(row.lat);
         if (row.lng != null) edit.lng = Number(row.lng);
         if (row.category) edit.category = row.category;
         if (row.image_url != null) edit.imageUrl = readImage(row.image_url);
-        if (row.origin != null) edit.origin = row.origin;
+        if (row.origin != null && !(oldText && row.origin)) edit.origin = row.origin;
         if (row.reference_url != null) edit.referenceUrl = row.reference_url;
         if (row.youtube_url != null) edit.youtubeUrl = row.youtube_url;
         if (row.sub_category) edit.subCategory = row.sub_category;
@@ -188,14 +200,14 @@ export async function loadAllDataFromCloud(): Promise<void> {
       ceRes.data.forEach((row: any) => {
         const edit: any = {};
         if (row.name) edit.name = row.name;
-        if (row.description) edit.description = row.description;
+        if (row.description && !isOldText(row, defaultContentIds.has(row.content_id))) edit.description = row.description;
         if (row.lat != null) edit.lat = Number(row.lat);
         if (row.lng != null) edit.lng = Number(row.lng);
         if (row.content_type) edit.contentType = row.content_type;
         if (row.icon) edit.icon = row.icon;
         if (row.image_url != null) edit.imageUrl = readImage(row.image_url);
         if (row.old_image_url != null) edit.oldImageUrl = readImage(row.old_image_url);
-        if (row.old_image_caption != null) edit.oldImageCaption = row.old_image_caption;
+        if (row.old_image_caption != null && !isOldText(row, defaultContentIds.has(row.content_id))) edit.oldImageCaption = row.old_image_caption;
         if (row.source != null) edit.source = row.source;
         if (row.reference_url != null) edit.referenceUrl = row.reference_url;
         if (row.youtube_url != null) edit.youtubeUrl = row.youtube_url;
@@ -284,7 +296,7 @@ export function isDataLoaded(): boolean { return dataLoaded; }
 export function getMergedPlaces(): Place[] {
   // 예전 엑셀 업로드로 기본 장소와 같은 id 의 추가 장소가 생긴 경우, 두 번 나오지 않게 기본 장소에 합친다.
   const customById = new Map(customPlacesCache.map(p => [p.id, p] as const));
-  const merged = defaultPlaces
+  const merged = basePlaces
     .filter(p => !deletedPlaceIdsCache.includes(p.id))
     .map(p => {
       const duplicate = customById.get(p.id);
@@ -300,7 +312,9 @@ export function getMergedPlacesByGrade(grade: 3 | 4): Place[] {
 }
 
 export async function savePlaceEdit(placeId: string, edit: Partial<Place>): Promise<void> {
-  const merged: Partial<Place> = { ...placeEditsCache[placeId], ...edit };
+  // 저장하면 수정 시각이 바뀌므로, DB에 남은 예전 설명이 다시 나오지 않도록 지금 글을 함께 보낸다.
+  const base = basePlaces.find(p => p.id === placeId);
+  const merged: Partial<Place> = { ...(base && { description: base.description, origin: base.origin }), ...placeEditsCache[placeId], ...edit };
   const row: any = { place_id: placeId, updated_at: new Date().toISOString() };
   if (merged.name) row.name = merged.name;
   if (merged.description) row.description = merged.description;
@@ -427,7 +441,8 @@ export function getMergedContentByCategory(contentType: ContentCategory, grade?:
 }
 
 export async function saveContentEdit(contentId: string, edit: Partial<MapContent>): Promise<void> {
-  const merged: Partial<MapContent> = { ...contentEditsCache[contentId], ...edit };
+  const base = allDefaultContent.find(c => c.id === contentId);
+  const merged: Partial<MapContent> = { ...(base && { description: base.description, oldImageCaption: base.oldImageCaption }), ...contentEditsCache[contentId], ...edit };
   const row: any = { content_id: contentId, updated_at: new Date().toISOString() };
   if (merged.name) row.name = merged.name;
   if (merged.description) row.description = merged.description;
@@ -609,18 +624,20 @@ export function getSiteInfo(): { serviceName: string; version: string; devTool: 
   const DEFAULT = {
     serviceName: '거제탐험대', version: '1.0', devTool: 'Lovable', mapApi: 'Kakao MAP',
     dataSource: '공식 웹페이지',
-    siteNotice: '알림: 본 웹서비스는 타이핑 및 조사 학습이 제한적인 학생들을 위하여 학생들의 개인정보를 수집하지 않고, 성취기준과 별도로 우리 지역 거제를 쉽고 재미있게 탐험하기 위해 제작되었습니다. 데이터 수집 및 제작 시점에 따라 실제 장소의 내용이 다소 상이할 수 있으므로 사실 정보는 검색 엔진을 적극 활용하시길 바랍니다.',
+    siteNotice: '알림: 본 웹서비스는 타이핑 및 조사 학습이 제한적인 학생들을 위하여 학생들의 개인정보를 수집하지 않고, 우리 지역 거제를 쉽고 재미있게 탐험하기 위해 제작되었습니다. 데이터 수집 및 제작 시점에 따라 실제 장소의 내용이 다소 상이할 수 있으므로 사실 정보는 검색 엔진을 적극 활용하시길 바랍니다.',
     devName: '', devTitle1: '경남 초등학교 교사', devTitle2: '참쌤스쿨 크루', devTitle3: '교사 크리에이터 협회 회원', devEmail: 'bjh4042@naver.com',
   };
+  // DB에 저장된 예전 안내문에서 성취기준을 말하는 부분은 보여 주지 않는다.
+  const clean = (info: typeof DEFAULT) => ({ ...info, siteNotice: String(info.siteNotice ?? '').replace('성취기준과 별도로 ', '') });
   const cloud = siteSettingsCache['site_info'];
   if (cloud) {
     try {
       const parsed = typeof cloud === 'string' ? JSON.parse(cloud) : cloud;
-      if (parsed && typeof parsed === 'object') return { ...DEFAULT, ...parsed };
+      if (parsed && typeof parsed === 'object') return clean({ ...DEFAULT, ...parsed });
     } catch { /* 형식이 잘못된 값은 무시하고 기본값 사용 */ }
   }
   const saved = readLocal<Record<string, string>>('geoje-site-info');
-  if (saved && typeof saved === 'object') return { ...DEFAULT, ...saved };
+  if (saved && typeof saved === 'object') return clean({ ...DEFAULT, ...saved });
   return DEFAULT;
 }
 

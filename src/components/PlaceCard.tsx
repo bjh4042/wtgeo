@@ -8,6 +8,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import RoadViewModal from './RoadViewModal';
 import GlossaryText from './GlossaryText';
+import PhotoCredit from './PhotoCredit';
 
 interface PlaceCardProps {
   place: Place;
@@ -69,10 +70,11 @@ const PlaceCard = ({ place, school, onClose, isFavorite, onToggleFavorite }: Pla
     <div className="place-card animate-slide-up max-w-sm max-h-[58dvh] overflow-y-auto">
       {place.imageUrl && !imgError ? (
         <div className="relative -mx-4 -mt-4 mb-3 rounded-t-xl overflow-hidden">
-          <img src={place.imageUrl} alt={place.name} className="w-full h-36 object-cover" onError={() => setImgError(true)} />
+          <img src={place.imageUrl} alt={place.name} className="w-full h-44 object-cover" onError={() => setImgError(true)} />
           <div className="absolute top-2 left-2 text-xs font-bold px-2 py-1 rounded-full text-white" style={{ backgroundColor: color }}>
             {icon} {categoryLabel}
           </div>
+          <PhotoCredit url={place.imageUrl} />
         </div>
       ) : (
         <div className="flex items-start justify-between mb-3">

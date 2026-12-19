@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import RoadViewModal from './RoadViewModal';
 import PhotoCompare from './PhotoCompare';
 import GlossaryText from './GlossaryText';
+import PhotoCredit from './PhotoCredit';
 
 interface ContentCardProps {
   content: MapContent;
@@ -49,9 +50,10 @@ const ContentCard = ({ content, onClose, isFavorite, onToggleFavorite }: Content
           <img
             src={content.imageUrl}
             alt={content.name}
-            className="w-full h-36 object-cover"
+            className="w-full h-44 object-cover"
             onError={() => setImgError(true)}
           />
+          <PhotoCredit url={content.imageUrl} />
         </div>
       )}
 
@@ -97,6 +99,7 @@ const ContentCard = ({ content, onClose, isFavorite, onToggleFavorite }: Content
           {content.imageUrl
             ? <PhotoCompare oldUrl={content.oldImageUrl} newUrl={content.imageUrl} />
             : <img src={content.oldImageUrl} alt={content.oldImageCaption} className="w-full h-32 object-cover" />}
+          <PhotoCredit url={content.oldImageUrl} label="옛날 사진" />
           <p className="text-xs text-center py-1.5 text-muted-foreground bg-muted/50">{content.oldImageCaption}</p>
         </div>
       )}
