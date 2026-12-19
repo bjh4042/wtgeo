@@ -265,6 +265,38 @@
     text-align: right;
     color: black;
   }
+  .print-certificate {
+    border: 3mm double #1f5a38;
+    padding: 6mm;
+    break-inside: avoid;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .print-certificate h1 {
+    text-align: center;
+    color: #1f5a38;
+    font-size: 28pt;
+  }
+  .print-scene {
+    display: block;
+    width: 100%;
+    height: 42mm;
+    margin-bottom: 4mm;
+  }
+  .print-stamps {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 5mm 3mm;
+    margin-top: 8mm;
+    text-align: center;
+    font-size: 10pt;
+    font-weight: 700;
+  }
+  .print-stamp {
+    width: 22mm;
+    height: 22mm;
+    margin: 0 auto;
+  }
   .print-blank {
     height: 18mm;
     border-bottom: 1px dotted #777;

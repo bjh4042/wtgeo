@@ -1,6 +1,6 @@
 // Centralized data manager that merges cloud DB edits with defaults
 import { places as defaultPlaces, Place, PlaceCategory } from './places';
-import { stories, placenames, heritages, pastPresent, natureContent, MapContent, ContentCategory } from './content';
+import { stories, placenames, heritages, people, pastPresent, natureContent, MapContent, ContentCategory } from './content';
 import { schools as defaultSchools, School, getInitialConsonant } from './schools';
 import { supabase } from '@/integrations/supabase/client';
 import { adminApi } from '@/lib/adminApi';
@@ -13,7 +13,7 @@ export const PLACES_UPDATED_EVENT = 'geoje-places-updated';
 export const CONTENT_UPDATED_EVENT = 'geoje-content-updated';
 
 const basePlaces: Place[] = defaultPlaces.map(withPhoto);
-const allDefaultContent: MapContent[] = [...stories, ...placenames, ...heritages, ...pastPresent, ...natureContent].map(withPhoto);
+const allDefaultContent: MapContent[] = [...stories, ...placenames, ...heritages, ...people, ...pastPresent, ...natureContent].map(withPhoto);
 const defaultPlaceIds = new Set(defaultPlaces.map(p => p.id));
 const defaultContentIds = new Set(allDefaultContent.map(c => c.id));
 

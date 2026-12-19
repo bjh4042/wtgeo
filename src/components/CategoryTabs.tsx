@@ -13,7 +13,7 @@ interface CategoryTabsProps {
   onPublicSubCategoryToggle: (sub: PublicSubCategory) => void;
 }
 
-const categories: ContentCategory[] = ['place', 'story', 'placename', 'heritage', 'pastpresent', 'nature'];
+const categories: ContentCategory[] = ['place', 'story', 'placename', 'heritage', 'person', 'pastpresent', 'nature'];
 const placeCategories: PlaceCategory[] = ['tourism', 'nature', 'culture', 'public', 'experience', 'market'];
 const publicSubCategories: PublicSubCategory[] = ['government', 'hospital', 'fire', 'police', 'post', 'health', 'education'];
 

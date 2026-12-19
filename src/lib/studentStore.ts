@@ -18,6 +18,7 @@ export interface WorksheetRecord { answers: Record<string, StepAnswer>; updatedA
 const TEXT_SIZE_KEY = 'wtgeo-text-size';
 const LAST_VISIT_KEY = 'wtgeo-last-visit';
 const WORKSHEET_KEY = 'wtgeo-worksheets';
+const STAMP_KEYS = { 3: 'wtgeo-stamps-3', 4: 'wtgeo-stamps-4' } as const;
 const GUIDE_KEY = 'wtgeo-guide-seen';
 const FAVORITE_KEYS = ['geoje-favorites', 'geoje-course-name'];
 
@@ -71,13 +72,27 @@ export function deleteWorksheet(activityId: string): void {
   write(WORKSHEET_KEY, all);
 }
 
-export function hasStudentRecords(): boolean {
-  return read<unknown[]>(FAVORITE_KEYS[0], []).length > 0 || Object.keys(getWorksheets()).length > 0;
+/** 도장마다 읽은 자료 id (도장을 받을 만큼만 기억한다) */
+export function getStampReads(grade: 3 | 4): Record<string, string[]> {
+  const v = read<Record<string, string[]>>(STAMP_KEYS[grade], {});
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return {};
+  return Object.fromEntries(Object.entries(v).filter(([, ids]) => Array.isArray(ids)));
+}
+/** 자료를 읽었다고 적는다. 새로 적었으면 true. */
+export function addStampRead(grade: 3 | 4, stampId: string, itemId: string): boolean {
+  const all = getStampReads(grade);
+  const ids = all[stampId] ?? [];
+  if (ids.length >= 5 || ids.includes(itemId)) return false;
+  return write(STAMP_KEYS[grade], { ...all, [stampId]: [...ids, itemId] });
 }
 
-/** 새로 시작하기: 앞 학생의 코스와 활동지를 지운다. 학교·학년과 글자 크기는 남긴다. */
+export function hasStudentRecords(): boolean {
+  return Object.keys(getStampReads(3)).length > 0 || Object.keys(getStampReads(4)).length > 0 || read<unknown[]>(FAVORITE_KEYS[0], []).length > 0 || Object.keys(getWorksheets()).length > 0;
+}
+
+/** 새로 시작하기: 앞 학생의 코스와 활동지, 도장을 지운다. 학교·학년과 글자 크기는 남긴다. */
 export function resetStudentRecords(): void {
-  try { [...FAVORITE_KEYS, WORKSHEET_KEY].forEach((k) => localStorage.removeItem(k)); } catch { /* 무시 */ }
+  try { [...FAVORITE_KEYS, WORKSHEET_KEY, STAMP_KEYS[3], STAMP_KEYS[4]].forEach((k) => localStorage.removeItem(k)); } catch { /* 무시 */ }
   window.dispatchEvent(new Event(RECORDS_RESET_EVENT));
 }
 

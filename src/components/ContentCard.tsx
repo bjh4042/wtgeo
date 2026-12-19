@@ -1,4 +1,5 @@
 import { MapContent, contentCategoryColors, contentCategoryIcons, contentCategoryLabels } from '@/data/content';
+import { cityName } from '@/lib/cityFilter';
 import { safeUrl } from '@/lib/adminValidation';
 import { getRoadViewUrl } from '@/data/places';
 import { X, ExternalLink, Youtube, Eye, MapPin, Star, AlertTriangle, Send } from 'lucide-react';
@@ -91,6 +92,8 @@ const ContentCard = ({ content, onClose, isFavorite, onToggleFavorite }: Content
         </div>
       </div>
 
+      {content.cityId && <p className="mb-1 text-sm font-bold text-primary">📍 {cityName(content.cityId)}</p>}
+      {content.subtitle && <p className="mb-1 text-sm font-bold text-foreground">{content.subtitle}</p>}
       <p className="text-sm text-muted-foreground mb-3 leading-relaxed">
         <GlossaryText text={content.description} />
       </p>

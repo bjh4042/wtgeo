@@ -34,6 +34,11 @@ export function safeUrl(value?: string | null): string | undefined {
   return undefined;
 }
 
+/** 앱 안에 넣어 둔 그림 경로인지 확인한다. (예: /photos/c1.jpg, /cities/geoje-logo.png) */
+export function isBundledImage(value: string): boolean {
+  return /^\/(photos|cities)\/[\w.-]+$/.test(value.trim());
+}
+
 /** 저장 전 공통 문자열 정리 — 이름/주소처럼 한 줄 값에만 사용한다. */
 export function trimText(value?: string | null): string {
   return (value ?? '').trim();

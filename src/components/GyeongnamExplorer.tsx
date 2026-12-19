@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
 import { escapeHtml } from '@/lib/safeHtml';
 import { safeUrl } from '@/lib/adminValidation';
+import { cityOf } from '@/lib/cityFilter';
+import { getMergedContentByCategory } from '@/data/dataManager';
 import { CityComparison, CityFacts, CityUnits } from './GyeongnamStatsSection';
 import { getGyeongnamCities, loadGyeongnamEditsFromCloud, loadDetailedBoundaries, isGyeongnamEditsLoaded, GyeongnamCity, GYEONGNAM_UPDATED_EVENT } from '@/data/gyeongnam';
 import { X, MapPin, Users, Ruler, Star, ExternalLink, ArrowLeft, ZoomIn, Trees, Factory, PartyPopper } from 'lucide-react';
@@ -19,6 +21,7 @@ const GyeongnamExplorer = ({ onClose }: GyeongnamExplorerProps) => {
   const setSelectedCity = (city: GyeongnamCity | null) => setSelectedCityId(city?.id ?? null);
   const [loaded, setLoaded] = useState(isGyeongnamEditsLoaded());
   const [zoomImage, setZoomImage] = useState<{ url: string; alt: string } | null>(null);
+  const people = selectedCity ? getMergedContentByCategory('person', 4).filter((p) => cityOf(p) === selectedCity.id) : [];
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<any>(null);
 
@@ -143,7 +146,7 @@ const GyeongnamExplorer = ({ onClose }: GyeongnamExplorerProps) => {
                       <img
                         src={city.logoUrl}
                         alt=""
-                        className="w-28 h-28 md:w-36 md:h-36 object-contain"
+                        className="w-20 h-20 md:w-28 md:h-28 object-contain"
                         referrerPolicy="no-referrer"
                         loading="lazy"
                         onError={(e) => {
@@ -208,35 +211,25 @@ const GyeongnamExplorer = ({ onClose }: GyeongnamExplorerProps) => {
               </div>
 
               {/* Stats */}
-              <div className="grid grid-cols-3 gap-2 items-stretch">
-                <div className="bg-muted/50 rounded-xl p-2.5 text-center flex flex-col items-center justify-center">
-                  <Users size={14} className="text-primary mx-auto mb-0.5" />
-                  <p className="text-xs text-muted-foreground">인구</p>
-                  <p className="text-xs font-bold text-foreground">{selectedCity.population.toLocaleString()}명</p>
-                </div>
-                <div className="bg-muted/50 rounded-xl p-2.5 text-center flex flex-col items-center justify-center">
-                  <Ruler size={14} className="text-primary mx-auto mb-0.5" />
-                  <p className="text-xs text-muted-foreground">면적</p>
-                  <p className="text-xs font-bold text-foreground">{selectedCity.area.toLocaleString()} km²</p>
-                </div>
-                <div className="bg-muted/50 rounded-xl p-2.5 text-center flex flex-col items-center justify-center">
+              <div className="grid grid-cols-2 gap-2 items-stretch">
+                <div className="bg-muted/50 rounded-xl row-span-2 p-2.5 text-center flex flex-col items-center justify-center">
                   {selectedCity.mascotImageUrl ? (
                     <button
                       type="button"
                       onClick={() => setZoomImage({ url: selectedCity.mascotImageUrl!, alt: selectedCity.mascot })}
-                      className="relative group cursor-pointer focus:outline-none rounded-lg overflow-hidden"
+                      className="relative group w-full cursor-pointer rounded-lg overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                       aria-label={`${selectedCity.mascot} 크게 보기`}
                     >
                       <img
                         src={selectedCity.mascotImageUrl}
                         alt={selectedCity.mascot}
-                        className="w-20 h-20 md:w-24 md:h-24 mb-0.5 object-contain"
+                        className="w-full h-40 md:h-52 object-contain"
                         referrerPolicy="no-referrer"
                         loading="lazy"
                         onError={(e) => {
                           const img = e.currentTarget;
                           const parent = img.parentElement;
-                          if (parent) parent.innerHTML = `<span class="text-5xl md:text-6xl mb-0.5">${escapeHtml(selectedCity.mascotEmoji)}</span>`;
+                          if (parent) parent.innerHTML = `<span class="text-8xl">${escapeHtml(selectedCity.mascotEmoji)}</span>`;
                         }}
                       />
                       <span className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors flex items-center justify-center opacity-0 group-hover:opacity-100">
@@ -244,10 +237,20 @@ const GyeongnamExplorer = ({ onClose }: GyeongnamExplorerProps) => {
                       </span>
                     </button>
                   ) : (
-                    <span className="text-5xl md:text-6xl mb-0.5">{selectedCity.mascotEmoji}</span>
+                    <span className="text-8xl">{selectedCity.mascotEmoji}</span>
                   )}
-                  <p className="text-xs text-muted-foreground mt-1">마스코트</p>
-                  <p className="text-xs font-bold text-foreground">{selectedCity.mascot}</p>
+                  <p className="text-sm text-muted-foreground mt-1">마스코트</p>
+                  <p className="text-base font-bold text-foreground">{selectedCity.mascot}</p>
+                </div>
+                <div className="bg-muted/50 rounded-xl p-2.5 text-center flex flex-col items-center justify-center">
+                  <Users size={14} className="text-primary mx-auto mb-0.5" />
+                  <p className="text-sm text-muted-foreground">인구</p>
+                  <p className="text-base font-bold text-foreground">{selectedCity.population.toLocaleString()}명</p>
+                </div>
+                <div className="bg-muted/50 rounded-xl p-2.5 text-center flex flex-col items-center justify-center">
+                  <Ruler size={14} className="text-primary mx-auto mb-0.5" />
+                  <p className="text-sm text-muted-foreground">면적</p>
+                  <p className="text-base font-bold text-foreground">{selectedCity.area.toLocaleString()} km²</p>
                 </div>
               </div>
 
@@ -261,6 +264,21 @@ const GyeongnamExplorer = ({ onClose }: GyeongnamExplorerProps) => {
                 </div>
                 <p className="text-xs md:text-sm text-foreground leading-relaxed">{selectedCity.nameOrigin}</p>
               </div>
+
+              {/* 역사 인물 */}
+              {people.length > 0 && (
+                <div className="rounded-xl border p-3">
+                  <p className="mb-2 text-base font-bold text-foreground">🧑 {selectedCity.name}의 역사 인물</p>
+                  <ul className="space-y-2">
+                    {people.map((p) => (
+                      <li key={p.id}>
+                        <p className="text-base font-bold text-foreground"><span aria-hidden="true">{p.icon}</span> {p.name} <span className="text-sm font-medium text-muted-foreground">{p.subtitle}</span></p>
+                        <p className="text-sm leading-relaxed text-foreground">{p.description}</p>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
 
               {/* Highlights */}
               <div>

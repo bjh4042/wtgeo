@@ -4,7 +4,7 @@ import { Place, PlaceCategory, categoryLabels, categoryColors, categoryIcons, pu
 import { MapContent, ContentCategory, contentCategoryLabels, contentCategoryColors, contentCategoryIcons } from '@/data/content';
 import { School } from '@/data/schools';
 import { getMergedPlaces, getMergedSchools, getMergedContent, savePlaceEdit, saveCustomPlace, deletePlace, saveSchoolEdit, saveContentEdit, saveCustomContent, deleteContent, PLACES_UPDATED_EVENT, SCHOOLS_UPDATED_EVENT, CONTENT_UPDATED_EVENT } from '@/data/dataManager';
-import { stories, placenames, heritages, pastPresent, natureContent } from '@/data/content';
+import { stories, placenames, heritages, people, pastPresent, natureContent } from '@/data/content';
 import { places as defaultPlaces } from '@/data/places';
 import { X, Save, Trash2, Plus, MapPin, Youtube, Search, ChevronDown, ChevronUp, Filter, GraduationCap, BookOpen, Move } from 'lucide-react';
 import { uploadImageToStorage } from '@/lib/uploadImage';
@@ -374,7 +374,7 @@ const AdminMapEditor = ({ onClose }: AdminMapEditorProps) => {
     const parsed = { ...selectedContentItem, ...base };
     setBusy(true);
     try {
-      const allDefault = [...stories, ...placenames, ...heritages, ...pastPresent, ...natureContent];
+      const allDefault = [...stories, ...placenames, ...heritages, ...people, ...pastPresent, ...natureContent];
       const isDefault = allDefault.some(c => c.id === parsed.id);
       if (isDefault) await saveContentEdit(parsed.id, parsed as any);
       else await saveCustomContent(parsed as any);

@@ -6,6 +6,8 @@ import { getMergedPlacesByGrade, getMergedContentByCategory, getMergedSchools } 
 import { School } from '@/data/schools';
 import { MapPin, Plus, Minus, School as SchoolIcon } from 'lucide-react';
 import Compass from '@/components/Compass';
+import CitySelect from '@/components/CitySelect';
+import { cityOf, spreadCities } from '@/lib/cityFilter';
 
 declare global {
   interface Window {
@@ -28,6 +30,9 @@ interface KakaoMapProps {
   isZooming?: boolean;
   visiblePlaceIds?: Set<string> | null;
   focusLocation?: { lat: number; lng: number; key: string } | null;
+  /** 4학년: 고른 시·군 (null 이면 경남 전체) */
+  cityFilter?: string | null;
+  onCityFilterChange?: (id: string | null) => void;
   /** 내 마음 지도에서 고른 곳 */
   stickers?: { id: string; name: string; emoji: string; lat: number; lng: number }[];
   /** 지도를 불러오지 못했을 때 대신 보여 줄 내용 */
@@ -38,6 +43,9 @@ type MapKind = 'road' | 'satellite' | 'terrain';
 const MAP_KINDS: { id: MapKind; label: string }[] = [{ id: 'road', label: '일반' }, { id: 'satellite', label: '위성' }, { id: 'terrain', label: '지형' }];
 
 const KAKAO_API_KEY = (import.meta.env.VITE_KAKAO_API_KEY as string) || 'e59d21f6d3e29ccff958317c0b44fcbb';
+
+/** 이 단계부터는 글자가 겹치므로 시·군별 개수로 묶어서 보여 준다. (4학년, 경남 전체) */
+const GROUP_LEVEL = 9;
 
 const ZOOM_STAGES = [
   { level: 12, delay: 1800 },
@@ -91,13 +99,15 @@ function getZoomMessage(stageIndex: number, district: string): string {
   }
 }
 
-const KakaoMap = ({ school, grade, selectedPlace, onPlaceSelect, selectedContent, onContentSelect, activeCategories, activePlaceCategories, activePublicSubCategories, zoomIn, onZoomComplete, isZooming, visiblePlaceIds, focusLocation, stickers, fallback }: KakaoMapProps) => {
+const KakaoMap = ({ school, grade, selectedPlace, onPlaceSelect, selectedContent, onContentSelect, activeCategories, activePlaceCategories, activePublicSubCategories, zoomIn, onZoomComplete, isZooming, visiblePlaceIds, focusLocation, cityFilter = null, onCityFilterChange, stickers, fallback }: KakaoMapProps) => {
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstance = useRef<any>(null);
   const overlaysRef = useRef<any[]>([]);
   const [markerCount, setMarkerCount] = useState(0);
   // 축척 글자는 상태로 관리한다. (DOM 에 직접 쓰면 표시 영역이 다시 만들어질 때 '축척: ...' 으로 되돌아간다)
   const [scaleText, setScaleText] = useState('축척: ...');
+  /** 시·군으로 묶어야 할 만큼 멀 때의 지도 단계 (가까우면 0) */
+  const [farLevel, setFarLevel] = useState(0);
   const zoomTimeoutsRef = useRef<number[]>([]);
   const zoomRunIdRef = useRef(0);
   const [isLoaded, setIsLoaded] = useState(false);
@@ -141,6 +151,7 @@ const KakaoMap = ({ school, grade, selectedPlace, onPlaceSelect, selectedContent
   const updateScale = useCallback(() => {
     if (!mapInstance.current) return;
     const level = mapInstance.current.getLevel();
+    setFarLevel(level >= GROUP_LEVEL ? level : 0);
     const scaleMap: Record<number, string> = {
       1: '20m', 2: '30m', 3: '50m', 4: '100m', 5: '250m',
       6: '500m', 7: '1km', 8: '2km', 9: '4km', 10: '8km',
@@ -295,6 +306,17 @@ const KakaoMap = ({ school, grade, selectedPlace, onPlaceSelect, selectedContent
     overlaysRef.current.forEach(o => o.setMap(null));
     overlaysRef.current = [];
 
+    const grouped = grade === 4 && !cityFilter && farLevel > 0;
+    const counts: Record<string, number> = {};
+    /** 지도에 이름표를 달지 정한다. 묶어서 보여 줄 때는 개수만 센다. */
+    const shouldDraw = (item: Place | MapContent, isSelected: boolean) => {
+      if (grade !== 4 || isSelected) return true;
+      const city = cityOf(item);
+      if (cityFilter) return city === cityFilter;
+      if (grouped) counts[city] = (counts[city] ?? 0) + 1;
+      return !grouped;
+    };
+
     if (activeCategories.includes('place')) {
       const allPlaces = getMergedPlacesByGrade(grade);
       let places = activePlaceCategories
@@ -319,6 +341,7 @@ const KakaoMap = ({ school, grade, selectedPlace, onPlaceSelect, selectedContent
         const color = (place.category === 'public' && place.subCategory) ? publicSubCategoryColors[place.subCategory] : categoryColors[place.category];
         const icon = categoryIcons[place.category];
         const isSelected = selectedPlace?.id === place.id;
+        if (!shouldDraw(place, isSelected)) return;
 
         const el = document.createElement('div');
         el.innerHTML = `<div style="
@@ -327,7 +350,7 @@ const KakaoMap = ({ school, grade, selectedPlace, onPlaceSelect, selectedContent
           border-radius:20px;font-size:${isSelected ? '1rem' : '0.875rem'};font-weight:600;
           white-space:nowrap;cursor:pointer;
           box-shadow:${isSelected ? `0 4px 16px ${color}80` : '0 2px 8px rgba(0,0,0,0.2)'};
-          transform:translateX(-50%) ${isSelected ? 'scale(1.15)' : 'scale(1)'};
+          transform:${isSelected ? 'scale(1.15)' : 'scale(1)'};
           transition:all 0.3s cubic-bezier(0.34,1.56,0.64,1);
           border:${isSelected ? '2px solid white' : 'none'};
           z-index:${isSelected ? '100' : '1'};
@@ -359,7 +382,6 @@ const KakaoMap = ({ school, grade, selectedPlace, onPlaceSelect, selectedContent
             padding:0.4rem 0.75rem;border-radius:20px;font-size:0.875rem;font-weight:600;
             white-space:nowrap;cursor:pointer;
             box-shadow:0 2px 8px rgba(0,0,0,0.2);
-            transform:translateX(-50%);
             transition:all 0.3s cubic-bezier(0.34,1.56,0.64,1);
           ">🏫 ${escapeHtml(s.name)}</div>`;
           const overlay = new window.kakao.maps.CustomOverlay({
@@ -382,6 +404,7 @@ const KakaoMap = ({ school, grade, selectedPlace, onPlaceSelect, selectedContent
       items.forEach((item) => {
         const position = new window.kakao.maps.LatLng(item.lat, item.lng);
         const isSelected = selectedContent?.id === item.id;
+        if (!shouldDraw(item, isSelected)) return;
 
         const el = document.createElement('div');
         el.innerHTML = `<div style="
@@ -390,7 +413,7 @@ const KakaoMap = ({ school, grade, selectedPlace, onPlaceSelect, selectedContent
           border-radius:20px;font-size:${isSelected ? '1rem' : '0.875rem'};font-weight:600;
           white-space:nowrap;cursor:pointer;
           box-shadow:${isSelected ? `0 4px 16px ${color}80` : '0 2px 8px rgba(0,0,0,0.2)'};
-          transform:translateX(-50%) ${isSelected ? 'scale(1.15)' : 'scale(1)'};
+          transform:${isSelected ? 'scale(1.15)' : 'scale(1)'};
           transition:all 0.3s cubic-bezier(0.34,1.56,0.64,1);
           border:${isSelected ? '2px solid white' : 'none'};
           z-index:${isSelected ? '100' : '1'};
@@ -404,37 +427,61 @@ const KakaoMap = ({ school, grade, selectedPlace, onPlaceSelect, selectedContent
         overlaysRef.current.push(overlay);
       });
     });
+    spreadCities(Object.keys(counts), farLevel).forEach((city) => {
+      const count = counts[city.id];
+      const el = document.createElement('button');
+      el.type = 'button';
+      el.setAttribute('aria-label', `${city.name} ${count}곳 보기`);
+      el.style.cssText = 'display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:42px;height:40px;padding:0 5px;border-radius:12px;border:2px solid white;background:hsl(var(--primary));color:hsl(var(--primary-foreground));font-weight:700;line-height:1.15;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,0.3);';
+      el.innerHTML = `<span style="font-size:13px">${escapeHtml(city.name.replace(/(특례시|시|군)$/, ''))}</span><span style="font-size:15px">${count}</span>`;
+      el.addEventListener('click', () => onCityFilterChange?.(city.id));
+      overlaysRef.current.push(new window.kakao.maps.CustomOverlay({
+        position: new window.kakao.maps.LatLng(city.lat, city.lng), content: el, yAnchor: 0.5, zIndex: 2, clickable: true, map: mapInstance.current,
+      }));
+    });
     setMarkerCount(overlaysRef.current.length);
-  }, [isLoaded, grade, activeCategories, activePlaceCategories, activePublicSubCategories, selectedPlace, selectedContent, onPlaceSelect, onContentSelect, visiblePlaceIds, isZooming]);
+  }, [isLoaded, grade, activeCategories, activePlaceCategories, activePublicSubCategories, selectedPlace, selectedContent, onPlaceSelect, onContentSelect, visiblePlaceIds, isZooming, cityFilter, onCityFilterChange, farLevel]);
 
   /** 표시한 곳이 모두 보이도록 지도를 넓힌다. */
   const fitMarkers = useCallback(() => {
     if (!mapInstance.current || overlaysRef.current.length === 0) return;
     const bounds = new window.kakao.maps.LatLngBounds();
     overlaysRef.current.forEach((o) => bounds.extend(o.getPosition()));
-    mapInstance.current.setBounds(bounds, 70, 70, 70, 70);
+    // 휴대폰에서는 왼쪽 위 단추와 아래 메뉴에 가리지 않으면서 되도록 크게 보이게 한다.
+    if ((mapRef.current?.clientWidth ?? 0) < 600) mapInstance.current.setBounds(bounds, 170, 24, 90, 24);
+    else mapInstance.current.setBounds(bounds, 70, 70, 70, 70);
+    // 한 곳뿐이면 너무 가까이 들어가므로 조금 물러난다.
+    if (mapInstance.current.getLevel() < 4) mapInstance.current.setLevel(4);
   }, []);
 
   // 분류를 켰는데 지금 화면에 하나도 없으면, 아무 일도 없는 것처럼 보이지 않게 지도를 넓힌다.
   useEffect(() => {
     if (!isLoaded || !mapInstance.current || isZooming || selectedPlace || selectedContent || overlaysRef.current.length === 0) return;
     const view = mapInstance.current.getBounds();
-    if (!overlaysRef.current.some((o) => view.contain(o.getPosition()))) fitMarkers();
+    // 4학년은 경남 곳곳에 자료가 있으므로, 학교 둘레 것만 보이지 않게 늘 모두 보이도록 맞춘다.
+    if (grade === 4 || !overlaysRef.current.some((o) => view.contain(o.getPosition()))) fitMarkers();
     // 장소를 고르거나 닫을 때는 지도를 움직이지 않는다.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isLoaded, isZooming, activeCategories, activePlaceCategories, activePublicSubCategories, fitMarkers]);
+  }, [isLoaded, isZooming, activeCategories, activePlaceCategories, activePublicSubCategories, cityFilter, fitMarkers]);
+
+  /** 고른 곳으로 옮긴다. 시·군으로 묶여 있을 만큼 멀면 가까이 들어간다. */
+  const showSpot = useCallback((lat: number, lng: number) => {
+    const position = new window.kakao.maps.LatLng(lat, lng);
+    if (grade === 4 && mapInstance.current.getLevel() >= GROUP_LEVEL) {
+      mapInstance.current.setLevel(7);
+      mapInstance.current.setCenter(position);
+    } else mapInstance.current.panTo(position);
+  }, [grade]);
 
   useEffect(() => {
     if (!isLoaded || !mapInstance.current || !selectedPlace) return;
-    const position = new window.kakao.maps.LatLng(selectedPlace.lat, selectedPlace.lng);
-    mapInstance.current.panTo(position);
-  }, [isLoaded, selectedPlace]);
+    showSpot(selectedPlace.lat, selectedPlace.lng);
+  }, [isLoaded, selectedPlace, showSpot]);
 
   useEffect(() => {
     if (!isLoaded || !mapInstance.current || !selectedContent) return;
-    const position = new window.kakao.maps.LatLng(selectedContent.lat, selectedContent.lng);
-    mapInstance.current.panTo(position);
-  }, [isLoaded, selectedContent]);
+    showSpot(selectedContent.lat, selectedContent.lng);
+  }, [isLoaded, selectedContent, showSpot]);
 
   useEffect(() => {
     if (!isLoaded || !mapInstance.current || !focusLocation) return;
@@ -549,6 +596,7 @@ const KakaoMap = ({ school, grade, selectedPlace, onPlaceSelect, selectedContent
                 className={`min-h-[2.75rem] px-3 text-sm font-bold cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary ${mapKind === k.id ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-muted'}`}>{k.label}</button>
             ))}
           </div>
+          {grade === 4 && onCityFilterChange && <CitySelect value={cityFilter} onChange={onCityFilterChange} />}
           {markerCount > 0 && (
             <button type="button" onClick={fitMarkers} className="min-h-[2.75rem] rounded-lg border bg-card/95 px-3 text-sm font-bold text-foreground shadow-md cursor-pointer">
               🔍 모두 보기

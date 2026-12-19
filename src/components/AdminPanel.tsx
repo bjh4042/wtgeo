@@ -3,7 +3,7 @@ import { Settings, X, Send, Trash2, Plus, Save, Edit3, ChevronDown, ChevronUp, Y
 import { supabase } from '@/integrations/supabase/client';
 import VisitorDashboard from './VisitorDashboard';
 import { places as defaultPlaces, Place, PlaceCategory, categoryLabels } from '@/data/places';
-import { stories, placenames, heritages, pastPresent, natureContent, MapContent, ContentCategory, contentCategoryLabels } from '@/data/content';
+import { stories, placenames, heritages, people, pastPresent, natureContent, MapContent, ContentCategory, contentCategoryLabels } from '@/data/content';
 import { schools, School } from '@/data/schools';
 import { getGyeongnamCities, saveGyeongnamEdit, loadGyeongnamEditsFromCloud, GyeongnamCity } from '@/data/gyeongnam';
 import {
@@ -17,7 +17,7 @@ import { parseExcelToPlaces, exportPlacesToExcel, parseExcelToContent, exportCon
 import { uploadImageToStorage } from '@/lib/uploadImage';
 import { setAdminPassword, clearAdminPassword, verifyAdminPassword, adminApi } from '@/lib/adminApi';
 import { toast } from 'sonner';
-import { parseCoords, trimText, isBlank, tooLong, safeUrl, MAX_NAME_LEN, MAX_ADDRESS_LEN, MAX_TEXT_LEN } from '@/lib/adminValidation';
+import { parseCoords, trimText, isBlank, tooLong, safeUrl, isBundledImage, MAX_NAME_LEN, MAX_ADDRESS_LEN, MAX_TEXT_LEN } from '@/lib/adminValidation';
 
 export interface SiteInfo {
   serviceName: string;
@@ -343,7 +343,7 @@ const AdminPanel = ({ isOpen, onClose }: AdminPanelProps) => {
     const coords = parseCoords(lat, lng);
     if (!coords.ok) { toast.error(coords.error!); return null; }
     for (const u of urls) {
-      if (u && u.trim() && !safeUrl(u)) { toast.error('링크는 http:// 또는 https:// 로 시작해야 합니다.'); return null; }
+      if (u && u.trim() && !safeUrl(u) && !isBundledImage(u)) { toast.error('링크는 http:// 또는 https:// 로 시작해야 합니다.'); return null; }
     }
     return { name: trimmedName, lat: coords.lat, lng: coords.lng };
   };
@@ -386,7 +386,7 @@ const AdminPanel = ({ isOpen, onClose }: AdminPanelProps) => {
     const parsed = { ...editingContent, ...base };
     setBusy(true);
     try {
-      const allDefault = [...stories, ...placenames, ...heritages, ...pastPresent, ...natureContent];
+      const allDefault = [...stories, ...placenames, ...heritages, ...people, ...pastPresent, ...natureContent];
       const isDefault = allDefault.some(c => c.id === parsed.id);
       if (isDefault) await saveContentEdit(parsed.id, parsed as any);
       else await saveCustomContent(parsed as any);
