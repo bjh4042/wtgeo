@@ -60,9 +60,42 @@ export function getQuestionsByGrade(grade: '3' | '4'): QuizQuestion[] {
     }));
 }
 
-export async function fetchRandomQuestionsByGrade(grade: '3' | '4', count: number = 10): Promise<QuizQuestion[]> {
+export type QuizTopic = 'all' | 'history' | 'nature' | 'life';
+export const QUIZ_TOPICS: { id: QuizTopic; label: string }[] = [
+  { id: 'all', label: '🎲 모두' },
+  { id: 'history', label: '🏛️ 역사와 유산' },
+  { id: 'nature', label: '🌳 자연과 지리' },
+  { id: 'life', label: '🏭 생활과 산업' },
+];
+
+const TOPIC_WORDS: Record<Exclude<QuizTopic, 'all'>, RegExp> = {
+  history: /임진왜란|이순신|해전|장군|전쟁|수용소|유산|유적|사적|보물|국보|서원|향교|관아|성곽|산성|왜성|봉수|고분|고인돌|사찰|해인사|통도사|장경|조선 시대|고려|신라|가야|유래|역사|옛날|전설/g,
+  nature: /섬|산(?=[은이을에 ?.,])|강(?=[은이을에 ?.,])|바다|해수욕장|해변|해금강|계곡|숲|늪|나무|동백|지리산|낙동강|위치|면적|방위|북쪽|남쪽|동쪽|서쪽|이웃|접해/g,
+  life: /조선소|산업|특산|공장|항공|우주|시장|축제|인구|다리|대교|시청|도청|경찰|소방|우체국|교통|농사|수산|굴|유자|딸기|단감|마스코트/g,
+};
+
+/** 문제에 주제 칸이 없으므로 문제와 해설의 낱말로 주제를 정한다. 알 수 없으면 null. */
+export function getQuizTopic(q: Pick<QuizQuestion, 'question' | 'explanation'>): Exclude<QuizTopic, 'all'> | null {
+  const score = (t: Exclude<QuizTopic, 'all'>) =>
+    (q.question.match(TOPIC_WORDS[t])?.length ?? 0) * 2 + (q.explanation.match(TOPIC_WORDS[t])?.length ?? 0);
+  const ranked = (['history', 'nature', 'life'] as const).map((t) => ({ t, s: score(t) })).sort((a, b) => b.s - a.s);
+  return ranked[0].s > 0 ? ranked[0].t : null;
+}
+
+export async function countQuestionsByTopic(grade: '3' | '4'): Promise<Record<QuizTopic, number>> {
   await loadQuizQuestions();
-  const all = getQuestionsByGrade(grade);
+  const result: Record<QuizTopic, number> = { all: 0, history: 0, nature: 0, life: 0 };
+  getQuestionsByGrade(grade).forEach((q) => {
+    result.all++;
+    const t = getQuizTopic(q);
+    if (t) result[t]++;
+  });
+  return result;
+}
+
+export async function fetchRandomQuestionsByGrade(grade: '3' | '4', count: number = 10, topic: QuizTopic = 'all'): Promise<QuizQuestion[]> {
+  await loadQuizQuestions();
+  const all = getQuestionsByGrade(grade).filter((q) => topic === 'all' || getQuizTopic(q) === topic);
   // Fisher–Yates: 모든 순서가 같은 확률로 나오도록 섞는다.
   const shuffled = [...all];
   for (let i = shuffled.length - 1; i > 0; i--) {

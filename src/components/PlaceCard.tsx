@@ -7,6 +7,7 @@ import { safeUrl } from '@/lib/adminValidation';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import RoadViewModal from './RoadViewModal';
+import GlossaryText from './GlossaryText';
 
 interface PlaceCardProps {
   place: Place;
@@ -65,7 +66,7 @@ const PlaceCard = ({ place, school, onClose, isFavorite, onToggleFavorite }: Pla
   const isLongDesc = description.length > DESC_EXPAND_THRESHOLD;
 
   return (
-    <div className="place-card animate-slide-up max-w-sm">
+    <div className="place-card animate-slide-up max-w-sm max-h-[58dvh] overflow-y-auto">
       {place.imageUrl && !imgError ? (
         <div className="relative -mx-4 -mt-4 mb-3 rounded-t-xl overflow-hidden">
           <img src={place.imageUrl} alt={place.name} className="w-full h-36 object-cover" onError={() => setImgError(true)} />
@@ -87,7 +88,7 @@ const PlaceCard = ({ place, school, onClose, isFavorite, onToggleFavorite }: Pla
           {onToggleFavorite && (
             <button
               onClick={() => onToggleFavorite(place)}
-              className="cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
+              className="icon-btn"
               title={isFavorite ? '내 코스에서 빼기' : '내 코스에 담기'}
               aria-label={isFavorite ? '내 코스에서 빼기' : '내 코스에 담기'}
               aria-pressed={!!isFavorite}
@@ -95,7 +96,7 @@ const PlaceCard = ({ place, school, onClose, isFavorite, onToggleFavorite }: Pla
               <Star size={20} className={isFavorite ? 'text-accent fill-accent' : 'text-muted-foreground hover:text-accent'} />
             </button>
           )}
-          <button onClick={onClose} aria-label="닫기" className="text-muted-foreground hover:text-foreground transition-colors cursor-pointer">
+          <button onClick={onClose} aria-label="닫기" className="icon-btn">
             <X size={20} />
           </button>
         </div>
@@ -106,12 +107,12 @@ const PlaceCard = ({ place, school, onClose, isFavorite, onToggleFavorite }: Pla
           <p
             className={`text-sm text-muted-foreground leading-relaxed ${isLongDesc && !descExpanded ? 'line-clamp-3' : ''}`}
           >
-            {description}
+            <GlossaryText text={description} />
           </p>
           {isLongDesc && (
             <button
               onClick={() => setDescExpanded(v => !v)}
-              className="mt-1 flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline cursor-pointer"
+              className="mt-1 flex items-center gap-1 text-xs font-semibold text-primary hover:underline cursor-pointer"
               aria-expanded={descExpanded}
             >
               {descExpanded ? (<><ChevronUp size={12} />간단히 보기</>) : (<><ChevronDown size={12} />더 알아보기</>)}
@@ -128,7 +129,7 @@ const PlaceCard = ({ place, school, onClose, isFavorite, onToggleFavorite }: Pla
           </button>
           {showOrigin && (
             <div className="mt-1.5 p-2.5 rounded-lg text-xs leading-relaxed text-foreground/80" style={{ backgroundColor: color + '10' }}>
-              {place.origin}
+              <GlossaryText text={place.origin} />
             </div>
           )}
         </div>
@@ -151,22 +152,22 @@ const PlaceCard = ({ place, school, onClose, isFavorite, onToggleFavorite }: Pla
       </div>
 
       <div className="flex gap-2 flex-wrap">
-        <button onClick={() => setShowRoadView(true)} aria-label="로드뷰 보기" className="flex items-center gap-1 px-3 py-1.5 min-h-[32px] rounded-lg text-xs font-medium bg-primary/10 text-primary hover:bg-primary/20 transition-colors cursor-pointer">
+        <button onClick={() => setShowRoadView(true)} aria-label="로드뷰 보기" className="flex items-center gap-1 px-3 min-h-[2.75rem] rounded-lg text-xs font-medium bg-primary/10 text-primary hover:bg-primary/20 transition-colors cursor-pointer">
           <Eye size={14} />로드뷰 보기
         </button>
-        <a href={directionUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium bg-muted text-muted-foreground hover:bg-muted/80 transition-colors">
+        <a href={directionUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 px-3 min-h-[2.75rem] rounded-lg text-xs font-medium bg-muted text-muted-foreground hover:bg-muted/80 transition-colors">
           <Navigation size={14} />길찾기
         </a>
-        <a href={`https://map.kakao.com/link/map/${encodeURIComponent(place.name)},${place.lat},${place.lng}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium bg-muted text-muted-foreground hover:bg-muted/80 transition-colors">
+        <a href={`https://map.kakao.com/link/map/${encodeURIComponent(place.name)},${place.lat},${place.lng}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 px-3 min-h-[2.75rem] rounded-lg text-xs font-medium bg-muted text-muted-foreground hover:bg-muted/80 transition-colors">
           <ExternalLink size={14} />지도
         </a>
         {safeUrl(place.referenceUrl) && (
-          <a href={safeUrl(place.referenceUrl)} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium border hover:bg-muted/50 transition-colors" style={{ color }}>
+          <a href={safeUrl(place.referenceUrl)} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 px-3 min-h-[2.75rem] rounded-lg text-xs font-medium border hover:bg-muted/50 transition-colors" style={{ color }}>
             <ExternalLink size={14} />관련 사이트
           </a>
         )}
         {safeUrl(place.youtubeUrl) && (
-          <a href={safeUrl(place.youtubeUrl)} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium bg-red-500/10 text-red-600 hover:bg-red-500/20 transition-colors">
+          <a href={safeUrl(place.youtubeUrl)} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 px-3 min-h-[2.75rem] rounded-lg text-xs font-medium bg-red-500/10 text-red-600 hover:bg-red-500/20 transition-colors">
             <Youtube size={14} />영상 보기
           </a>
         )}
@@ -175,7 +176,7 @@ const PlaceCard = ({ place, school, onClose, isFavorite, onToggleFavorite }: Pla
       {/* Error Report */}
       <div className="mt-2 border-t pt-2">
         {!showReport ? (
-          <button onClick={() => setShowReport(true)} className="flex items-center gap-1 text-[11px] text-muted-foreground hover:text-destructive transition-colors cursor-pointer">
+          <button onClick={() => setShowReport(true)} className="flex items-center gap-1 text-xs text-muted-foreground hover:text-destructive transition-colors cursor-pointer">
             <AlertTriangle size={12} /> 오류 제보
           </button>
         ) : (
@@ -184,11 +185,11 @@ const PlaceCard = ({ place, school, onClose, isFavorite, onToggleFavorite }: Pla
               className="w-full px-2.5 py-1.5 rounded-lg border bg-background text-foreground text-xs resize-none focus:outline-none focus:ring-1 focus:ring-destructive" />
             <div className="flex gap-1.5">
               <button onClick={handleReport} disabled={!reportMsg.trim() || sending}
-                className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium bg-destructive text-destructive-foreground hover:opacity-90 cursor-pointer disabled:opacity-50">
+                className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-destructive text-destructive-foreground hover:opacity-90 cursor-pointer disabled:opacity-50">
                 <Send size={11} />{sending ? '전송 중...' : '제보'}
               </button>
               <button onClick={() => { setShowReport(false); setReportMsg(''); }}
-                className="px-2.5 py-1 rounded-lg text-[11px] text-muted-foreground bg-muted hover:bg-muted/80 cursor-pointer">취소</button>
+                className="px-2.5 py-1 rounded-lg text-xs text-muted-foreground bg-muted hover:bg-muted/80 cursor-pointer">취소</button>
             </div>
           </div>
         )}

@@ -113,16 +113,16 @@ const PlaceSearchBar = ({ grade, onPlaceSelect, onContentSelect, onSchoolSelect 
 
   // On mobile (sm:hidden breakpoint), show icon-only button until expanded
   return (
-    <div ref={containerRef} className={`relative ${expanded ? 'w-44' : 'w-8'} sm:w-56 md:w-64 transition-all duration-200`}>
+    <div ref={containerRef} className={`relative ${expanded ? 'w-48' : 'w-11'} sm:w-56 md:w-64 transition-all duration-200`}>
       {/* Mobile collapsed: icon button only */}
       {!expanded && (
         <button
           type="button"
           onClick={handleExpand}
-          className="sm:hidden w-8 h-8 flex items-center justify-center rounded-full border bg-background hover:bg-accent/20 transition-colors"
+          className="sm:hidden w-11 h-11 flex items-center justify-center rounded-full border bg-background hover:bg-accent/20 transition-colors"
           aria-label="장소 검색 열기"
         >
-          <Search size={14} className="text-foreground" />
+          <Search size={18} className="text-foreground" />
         </button>
       )}
       {/* Input (always visible on sm+, conditionally on mobile) */}
@@ -137,22 +137,22 @@ const PlaceSearchBar = ({ grade, onPlaceSelect, onContentSelect, onSchoolSelect 
           onKeyDown={onKeyDown}
           placeholder="장소 검색..."
           aria-label="장소 검색"
-          className="w-full pl-8 pr-8 py-2 sm:py-1.5 rounded-full border bg-background text-foreground text-base sm:text-[11px] md:text-xs focus:outline-none focus:ring-2 focus:ring-primary"
+          className="w-full min-h-[2.75rem] pl-8 pr-10 rounded-full border-2 bg-background text-foreground text-base focus:outline-none focus:ring-2 focus:ring-primary"
         />
         {(query || expanded) && (
           <button
             type="button"
             onClick={() => { inputRef.current?.blur(); setQuery(''); setOpen(false); setExpanded(false); }}
-            className="absolute right-1.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+            className="absolute right-0 top-1/2 flex h-11 w-10 -translate-y-1/2 items-center justify-center text-muted-foreground hover:text-foreground"
             aria-label="검색어 지우기"
           >
-            <X size={12} />
+            <X size={18} />
           </button>
         )}
       </div>
 
       {open && query.trim() && (
-        <div className="absolute right-0 mt-1 w-72 sm:w-80 max-h-80 overflow-auto rounded-lg border bg-popover text-popover-foreground shadow-xl z-50">
+        <div className="absolute right-0 mt-1 w-80 max-w-[90vw] max-h-96 overflow-auto rounded-lg border bg-popover text-popover-foreground shadow-xl z-50">
           {results.length === 0 ? (
             <div role="status" className="px-3 py-5 text-xs text-muted-foreground text-center leading-relaxed">
               찾은 장소가 없어요.<br />다른 이름이나 장소 종류로 다시 찾아보세요.
@@ -191,7 +191,7 @@ const PlaceSearchBar = ({ grade, onPlaceSelect, onContentSelect, onSchoolSelect 
                       <span className="mt-1 inline-block w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: color }} />
                       <span className="flex-1 min-w-0">
                         <span className="block text-xs font-semibold text-foreground truncate">{r.item.name}</span>
-                        <span className="block text-[10px] text-muted-foreground truncate">{label}{sub ? ` · ${sub}` : ''}</span>
+                        <span className="block text-xs text-muted-foreground truncate">{label}{sub ? ` · ${sub}` : ''}</span>
                       </span>
                     </button>
                   </li>

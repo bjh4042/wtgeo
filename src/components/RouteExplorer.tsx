@@ -325,7 +325,7 @@ const RouteExplorer = ({ grade, school, onClose, onPlaceSelect }: RouteExplorerP
               <div className="flex gap-1 flex-wrap mb-2">
                 <button
                   onClick={() => setSelectedCategory('all')}
-                  className="px-2 py-1 rounded-full text-[10px] font-bold cursor-pointer transition-colors"
+                  className="px-2 py-1 rounded-full text-xs font-bold cursor-pointer transition-colors"
                   style={{
                     backgroundColor: selectedCategory === 'all' ? 'hsl(var(--primary))' : 'hsl(var(--muted))',
                     color: selectedCategory === 'all' ? 'hsl(var(--primary-foreground))' : 'hsl(var(--muted-foreground))',
@@ -337,7 +337,7 @@ const RouteExplorer = ({ grade, school, onClose, onPlaceSelect }: RouteExplorerP
                   <button
                     key={cat}
                     onClick={() => setSelectedCategory(cat)}
-                    className="px-2 py-1 rounded-full text-[10px] font-bold cursor-pointer transition-colors"
+                    className="px-2 py-1 rounded-full text-xs font-bold cursor-pointer transition-colors"
                     style={{
                       backgroundColor: selectedCategory === cat ? categoryColors[cat] : categoryColors[cat] + '20',
                       color: selectedCategory === cat ? 'white' : categoryColors[cat],
@@ -351,7 +351,7 @@ const RouteExplorer = ({ grade, school, onClose, onPlaceSelect }: RouteExplorerP
               <input value={searchTerm} onChange={e => setSearchTerm(e.target.value)} placeholder="장소 검색..."
                 className="w-full px-3 py-2 rounded-lg border bg-background text-foreground text-sm mb-2 focus:outline-none focus:ring-2 focus:ring-primary" />
 
-              <div className="text-[10px] text-muted-foreground mb-1">총 {filteredPlaces.length}개 장소</div>
+              <div className="text-xs text-muted-foreground mb-1">총 {filteredPlaces.length}개 장소</div>
 
               <div className="max-h-40 overflow-auto space-y-1">
                 {filteredPlaces.length === 0 ? (
@@ -395,7 +395,7 @@ const RouteExplorer = ({ grade, school, onClose, onPlaceSelect }: RouteExplorerP
           {showInAppMap && (
             <div className="flex-1 p-3 md:p-4 bg-muted/20">
               <div ref={mapRef} className="w-full h-[55vh] md:h-[78vh] rounded-xl border overflow-hidden" />
-              <p className="text-[10px] text-muted-foreground mt-1.5 text-center">🟢 출발 학교 · 🔢 경로 순서 · 구간별 색상 선이 실제 도로 경로입니다</p>
+              <p className="text-xs text-muted-foreground mt-1.5 text-center">🟢 출발 학교 · 🔢 경로 순서 · 구간별 색상 선이 실제 도로 경로입니다</p>
             </div>
           )}
         </div>

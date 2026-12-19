@@ -211,12 +211,12 @@ const GyeongnamExplorer = ({ onClose }: GyeongnamExplorerProps) => {
               <div className="grid grid-cols-3 gap-2 items-stretch">
                 <div className="bg-muted/50 rounded-xl p-2.5 text-center flex flex-col items-center justify-center">
                   <Users size={14} className="text-primary mx-auto mb-0.5" />
-                  <p className="text-[10px] text-muted-foreground">인구</p>
+                  <p className="text-xs text-muted-foreground">인구</p>
                   <p className="text-xs font-bold text-foreground">{selectedCity.population.toLocaleString()}명</p>
                 </div>
                 <div className="bg-muted/50 rounded-xl p-2.5 text-center flex flex-col items-center justify-center">
                   <Ruler size={14} className="text-primary mx-auto mb-0.5" />
-                  <p className="text-[10px] text-muted-foreground">면적</p>
+                  <p className="text-xs text-muted-foreground">면적</p>
                   <p className="text-xs font-bold text-foreground">{selectedCity.area.toLocaleString()} km²</p>
                 </div>
                 <div className="bg-muted/50 rounded-xl p-2.5 text-center flex flex-col items-center justify-center">
@@ -246,7 +246,7 @@ const GyeongnamExplorer = ({ onClose }: GyeongnamExplorerProps) => {
                   ) : (
                     <span className="text-5xl md:text-6xl mb-0.5">{selectedCity.mascotEmoji}</span>
                   )}
-                  <p className="text-[10px] text-muted-foreground mt-1">마스코트</p>
+                  <p className="text-xs text-muted-foreground mt-1">마스코트</p>
                   <p className="text-xs font-bold text-foreground">{selectedCity.mascot}</p>
                 </div>
               </div>
@@ -270,7 +270,7 @@ const GyeongnamExplorer = ({ onClose }: GyeongnamExplorerProps) => {
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {selectedCity.highlights.map((h, i) => (
-                    <span key={i} className="px-2.5 py-1 bg-muted rounded-full text-[11px] font-medium text-foreground">{h}</span>
+                    <span key={i} className="px-2.5 py-1 bg-muted rounded-full text-xs font-medium text-foreground">{h}</span>
                   ))}
                 </div>
               </div>

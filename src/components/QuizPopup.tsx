@@ -1,21 +1,29 @@
 import { useState, useEffect, useRef } from 'react';
 import { X, Trophy, Clock, CheckCircle, XCircle } from 'lucide-react';
 import { QuizQuestion } from '@/data/quiz';
-import { fetchRandomQuestionsByGrade } from '@/data/quizManager';
+import { countQuestionsByTopic, fetchRandomQuestionsByGrade, QUIZ_TOPICS, QuizTopic } from '@/data/quizManager';
+import { findRelatedPlace } from '@/lib/quizRelated';
+import { Place } from '@/data/places';
+import { MapContent } from '@/data/content';
 
 interface QuizPopupProps {
   onClose: () => void;
   grade?: 3 | 4 | null;
+  onPlaceSelect?: (p: Place) => void;
+  onContentSelect?: (c: MapContent) => void;
 }
 
 type QuizState = 'intro' | 'playing' | 'result';
 
-const QuizPopup = ({ onClose, grade = 3 }: QuizPopupProps) => {
+const QuizPopup = ({ onClose, grade = 3, onPlaceSelect, onContentSelect }: QuizPopupProps) => {
   const isGrade4 = grade === 4;
   const regionLabel = isGrade4 ? '경상남도' : '거제';
   const quizTitle = isGrade4 ? '🗺️ 경상남도 탐험 퀴즈' : '🎯 거제 탐험 퀴즈';
   const quizIntro = isGrade4 ? '경상남도에 대해 얼마나 알고 있나요?' : '거제시에 대해 얼마나 알고 있나요?';
   const [state, setState] = useState<QuizState>('intro');
+  const [topic, setTopic] = useState<QuizTopic>('all');
+  const [counts, setCounts] = useState<Record<QuizTopic, number> | null>(null);
+  useEffect(() => { countQuestionsByTopic(isGrade4 ? '4' : '3').then(setCounts); }, [isGrade4]);
   const [questions, setQuestions] = useState<QuizQuestion[]>([]);
   const [currentQ, setCurrentQ] = useState(0);
   const [answers, setAnswers] = useState<(number | null)[]>([]);
@@ -48,9 +56,9 @@ const QuizPopup = ({ onClose, grade = 3 }: QuizPopupProps) => {
   useEffect(() => { answersRef.current = answers; }, [answers]);
   useEffect(() => { questionsRef.current = questions; }, [questions]);
 
-  const startQuiz = async () => {
+  const startQuiz = async (retry?: QuizQuestion[]) => {
     const gradeKey: '3' | '4' = isGrade4 ? '4' : '3';
-    const randomQs = await fetchRandomQuestionsByGrade(gradeKey, 10);
+    const randomQs = retry ?? await fetchRandomQuestionsByGrade(gradeKey, 10, topic);
     if (randomQs.length === 0) {
       alert('등록된 문제가 없습니다. 관리자에게 문의하세요.');
       return;
@@ -132,19 +140,27 @@ const QuizPopup = ({ onClose, grade = 3 }: QuizPopupProps) => {
             </div>
             <div className="space-y-3 text-sm text-muted-foreground">
               <p>{quizIntro}</p>
-              <p>📝 등록된 문제 중 <strong className="text-foreground">랜덤 10문제</strong> 출제 (OX + 선다형)</p>
+              <div>
+                <p className="mb-1.5 font-semibold text-foreground">어떤 주제를 풀까요?</p>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {QUIZ_TOPICS.map(t => (
+                    <button key={t.id} type="button" aria-pressed={topic === t.id} disabled={!!counts && counts[t.id] === 0} onClick={() => setTopic(t.id)}
+                      className={`chip justify-center disabled:opacity-40 ${topic === t.id ? 'bg-primary text-primary-foreground' : 'bg-muted text-foreground'}`}>
+                      {t.label}{counts ? ` (${counts[t.id]})` : ''}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <p>📝 고른 주제에서 <strong className="text-foreground">{counts ? Math.min(10, counts[topic]) : 10}문제</strong>가 나와요 (OX, 고르기)</p>
               <p>⏱️ 제한시간 <strong className="text-foreground">10분</strong></p>
               <div className="p-3 rounded-lg bg-muted/50 space-y-1">
-                <p className="font-semibold text-foreground">등급 기준 (정답 수)</p>
-                <p>🏆 <strong>S등급</strong>: 9~10문제 정답</p>
-                <p>🎖️ <strong>A등급</strong>: 7~8문제 정답</p>
-                <p>👍 <strong>B등급</strong>: 5~6문제 정답</p>
-                <p>💪 <strong>재도전</strong>: 0~4문제 정답</p>
+                <p className="font-semibold text-foreground">등급 기준 (10문제일 때)</p>
+                <p>🏆 <strong>S</strong> 9개부터 · 🎖️ <strong>A</strong> 7개부터 · 👍 <strong>B</strong> 5개부터</p>
               </div>
             </div>
             <button
-              onClick={startQuiz}
-              className="mt-4 w-full px-4 py-3 rounded-lg bg-primary text-primary-foreground font-bold text-sm hover:opacity-90 transition-opacity cursor-pointer"
+              onClick={() => startQuiz()}
+              className="mt-4 w-full px-4 py-3 rounded-lg bg-primary text-primary-foreground font-bold text-base hover:opacity-90 transition-opacity cursor-pointer"
             >
               퀴즈 시작! 🚀
             </button>
@@ -168,7 +184,7 @@ const QuizPopup = ({ onClose, grade = 3 }: QuizPopupProps) => {
             </div>
 
             <div className="p-4 rounded-lg bg-muted/30 border-l-4 border-primary mb-4">
-              <h4 className="text-sm font-medium text-foreground leading-relaxed">{q.question}</h4>
+              <h4 className="text-lg font-bold text-foreground leading-relaxed">{q.question}</h4>
             </div>
 
             <div className="space-y-2">
@@ -179,7 +195,7 @@ const QuizPopup = ({ onClose, grade = 3 }: QuizPopupProps) => {
                     key={i}
                     onClick={() => selectAnswer(i)}
                     aria-pressed={selected}
-                    className="w-full text-left p-3 rounded-lg border-2 transition-all cursor-pointer text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    className="w-full text-left p-3 min-h-[3rem] rounded-lg border-2 transition-all cursor-pointer text-base font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                     style={{
                       borderColor: selected ? 'hsl(var(--primary))' : 'hsl(var(--border))',
                       backgroundColor: selected ? 'hsl(var(--primary) / 0.1)' : 'transparent',
@@ -194,24 +210,25 @@ const QuizPopup = ({ onClose, grade = 3 }: QuizPopupProps) => {
             </div>
 
             {/* Navigation */}
-            <div className="flex items-center justify-between mt-4">
+            <div className="flex flex-wrap items-center justify-between gap-y-3 mt-4">
               <button
                 onClick={() => setCurrentQ(Math.max(0, currentQ - 1))}
                 disabled={currentQ === 0}
-                className="text-xs px-3 py-1.5 rounded-lg bg-muted text-muted-foreground cursor-pointer disabled:opacity-30"
+                className="text-sm font-bold px-4 min-h-[2.75rem] rounded-lg bg-muted text-muted-foreground cursor-pointer disabled:opacity-30"
               >
                 ← 이전
               </button>
-              <div className="flex gap-1">
+              <div className="order-first grid w-full grid-cols-5 gap-1.5">
                 {questions.map((_, i) => (
                   <button
                     key={i}
                     onClick={() => setCurrentQ(i)}
                     aria-label={`${i + 1}번 문제로 이동${answers[i] !== null ? ' (답 고름)' : ' (아직 안 고름)'}`}
                     aria-current={i === currentQ}
-                    className="w-5 h-5 rounded-full text-[10px] font-bold cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    className="h-11 rounded-lg text-sm font-bold cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                     style={{
                       backgroundColor: answers[i] !== null ? 'hsl(var(--primary))' : i === currentQ ? 'hsl(var(--accent))' : 'hsl(var(--muted))',
+                      outline: i === currentQ ? '3px solid hsl(var(--foreground))' : 'none',
                       color: answers[i] !== null ? 'white' : 'hsl(var(--foreground))',
                     }}
                   >
@@ -222,7 +239,7 @@ const QuizPopup = ({ onClose, grade = 3 }: QuizPopupProps) => {
               {currentQ < questions.length - 1 ? (
                 <button
                   onClick={() => setCurrentQ(currentQ + 1)}
-                  className="text-xs px-3 py-1.5 rounded-lg bg-primary text-primary-foreground cursor-pointer"
+                  className="text-sm font-bold px-4 min-h-[2.75rem] rounded-lg bg-primary text-primary-foreground cursor-pointer"
                 >
                   다음 →
                 </button>
@@ -230,7 +247,7 @@ const QuizPopup = ({ onClose, grade = 3 }: QuizPopupProps) => {
                 <button
                   onClick={finishQuiz}
                   disabled={!allAnswered}
-                  className="text-xs px-3 py-1.5 rounded-lg bg-primary text-primary-foreground cursor-pointer disabled:opacity-50"
+                  className="text-sm font-bold px-4 min-h-[2.75rem] rounded-lg bg-primary text-primary-foreground cursor-pointer disabled:opacity-50"
                 >
                   제출 ✓
                 </button>
@@ -248,7 +265,7 @@ const QuizPopup = ({ onClose, grade = 3 }: QuizPopupProps) => {
 
             <div className="text-center mb-4">
               <div
-                className="inline-flex items-center justify-center w-20 h-20 rounded-full text-3xl font-black mb-2"
+                className={`inline-flex items-center justify-center w-20 h-20 rounded-full ${getGrade().grade.length > 1 ? 'text-xl' : 'text-3xl'} whitespace-nowrap font-black mb-2`}
                 style={{ backgroundColor: getGrade().color + '20', color: getGrade().color }}
               >
                 <span aria-hidden="true">{getGrade().grade}</span>
@@ -284,6 +301,16 @@ const QuizPopup = ({ onClose, grade = 3 }: QuizPopupProps) => {
                         <p className="font-medium text-foreground">{q.question}</p>
                         {!correct && <p className="text-red-600 mt-0.5">정답: {q.options[q.answer]}</p>}
                         <p className="text-muted-foreground mt-0.5">{q.explanation}</p>
+                        {(() => {
+                          const related = findRelatedPlace(q, isGrade4 ? 4 : 3);
+                          if (!related || !onPlaceSelect || !onContentSelect) return null;
+                          return (
+                            <button type="button" className="btn-soft mt-1.5 text-sm"
+                              onClick={() => related.place ? onPlaceSelect(related.place) : onContentSelect(related.content!)}>
+                              📍 {related.name} 지도에서 보기
+                            </button>
+                          );
+                        })()}
                       </div>
                     </div>
                   </div>
@@ -291,9 +318,14 @@ const QuizPopup = ({ onClose, grade = 3 }: QuizPopupProps) => {
               })}
             </div>
 
+            {score < questions.length && (
+              <button type="button" className="btn-soft mt-4 w-full justify-center" onClick={() => startQuiz(questions.filter((q, i) => answers[i] !== q.answer))}>
+                틀린 문제만 다시 풀기
+              </button>
+            )}
             <button
-              onClick={startQuiz}
-              className="mt-4 w-full px-4 py-2.5 rounded-lg bg-primary text-primary-foreground font-medium text-sm hover:opacity-90 transition-opacity cursor-pointer"
+              onClick={() => startQuiz()}
+              className="mt-2 w-full px-4 py-2.5 rounded-lg bg-primary text-primary-foreground font-medium text-sm hover:opacity-90 transition-opacity cursor-pointer"
             >
               다시 도전! 🔄
             </button>

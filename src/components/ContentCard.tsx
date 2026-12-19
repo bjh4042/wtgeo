@@ -6,6 +6,8 @@ import { useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import RoadViewModal from './RoadViewModal';
+import PhotoCompare from './PhotoCompare';
+import GlossaryText from './GlossaryText';
 
 interface ContentCardProps {
   content: MapContent;
@@ -41,7 +43,7 @@ const ContentCard = ({ content, onClose, isFavorite, onToggleFavorite }: Content
   };
 
   return (
-    <div className="place-card animate-scale-in max-w-sm">
+    <div className="place-card animate-scale-in max-w-sm max-h-[58dvh] overflow-y-auto">
       {content.imageUrl && !imgError && (
         <div className="relative -mx-5 -mt-5 mb-3 rounded-t-xl overflow-hidden">
           <img
@@ -63,17 +65,11 @@ const ContentCard = ({ content, onClose, isFavorite, onToggleFavorite }: Content
           </span>
           <h3 className="text-base font-bold text-foreground">{content.name}</h3>
         </div>
-        <button
-          onClick={onClose}
-          aria-label={`${content.name} 설명 닫기`}
-          className="text-muted-foreground hover:text-foreground transition-colors cursor-pointer ml-2 flex-shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
-        >
-          <X size={20} />
-        </button>
+        <div className="-mr-2 -mt-1 flex flex-shrink-0">
         {onToggleFavorite && (
           <button
             onClick={() => onToggleFavorite(content)}
-            className="cursor-pointer transition-colors ml-1 flex-shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
+            className="icon-btn"
             title={isFavorite ? '내 코스에서 빼기' : '내 코스에 담기'}
             aria-label={isFavorite ? '내 코스에서 빼기' : '내 코스에 담기'}
             aria-pressed={!!isFavorite}
@@ -81,17 +77,26 @@ const ContentCard = ({ content, onClose, isFavorite, onToggleFavorite }: Content
             <Star size={18} className={isFavorite ? 'text-accent fill-accent' : 'text-muted-foreground hover:text-accent'} />
           </button>
         )}
-
+        <button
+          onClick={onClose}
+          aria-label={`${content.name} 설명 닫기`}
+          className="icon-btn"
+        >
+          <X size={20} />
+        </button>
+        </div>
       </div>
 
       <p className="text-sm text-muted-foreground mb-3 leading-relaxed">
-        {content.description}
+        <GlossaryText text={content.description} />
       </p>
 
       {/* 옛날과 오늘날 - 옛사진 */}
       {content.contentType === 'pastpresent' && content.oldImageUrl && (
         <div className="mb-3 rounded-lg overflow-hidden border">
-          <img src={content.oldImageUrl} alt={content.oldImageCaption} className="w-full h-32 object-cover" />
+          {content.imageUrl
+            ? <PhotoCompare oldUrl={content.oldImageUrl} newUrl={content.imageUrl} />
+            : <img src={content.oldImageUrl} alt={content.oldImageCaption} className="w-full h-32 object-cover" />}
           <p className="text-xs text-center py-1.5 text-muted-foreground bg-muted/50">{content.oldImageCaption}</p>
         </div>
       )}
@@ -111,11 +116,11 @@ const ContentCard = ({ content, onClose, isFavorite, onToggleFavorite }: Content
       {/* 관련 링크 */}
       <div className="flex flex-wrap gap-2 mt-2">
         <button onClick={() => setShowRoadView(true)}
-          className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium bg-primary/10 text-primary hover:bg-primary/20 transition-colors cursor-pointer">
+          className="flex items-center gap-1 px-3 min-h-[2.75rem] rounded-lg text-xs font-medium bg-primary/10 text-primary hover:bg-primary/20 transition-colors cursor-pointer">
           <Eye size={13} />로드뷰
         </button>
         <a href={`https://map.kakao.com/link/map/${encodeURIComponent(content.name)},${content.lat},${content.lng}`} target="_blank" rel="noopener noreferrer"
-          className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium bg-muted text-muted-foreground hover:bg-muted/80 transition-colors">
+          className="flex items-center gap-1 px-3 min-h-[2.75rem] rounded-lg text-xs font-medium bg-muted text-muted-foreground hover:bg-muted/80 transition-colors">
           <MapPin size={13} />지도
         </a>
         {safeUrl(content.referenceUrl) && (
@@ -123,7 +128,7 @@ const ContentCard = ({ content, onClose, isFavorite, onToggleFavorite }: Content
             href={safeUrl(content.referenceUrl)}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center gap-1.5 text-xs font-medium px-3 py-2 rounded-lg border bg-muted/30 hover:bg-muted/60 transition-colors"
+            className="flex items-center gap-1.5 text-xs font-medium px-3 min-h-[2.75rem] rounded-lg border bg-muted/30 hover:bg-muted/60 transition-colors"
             style={{ color }}
           >
             <ExternalLink size={13} />
@@ -135,7 +140,7 @@ const ContentCard = ({ content, onClose, isFavorite, onToggleFavorite }: Content
             href={safeUrl(content.youtubeUrl)}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center gap-1.5 text-xs font-medium px-3 py-2 rounded-lg bg-red-500/10 text-red-600 hover:bg-red-500/20 transition-colors"
+            className="flex items-center gap-1.5 text-xs font-medium px-3 min-h-[2.75rem] rounded-lg bg-red-500/10 text-red-600 hover:bg-red-500/20 transition-colors"
           >
             <Youtube size={13} />
             영상 보기
@@ -146,7 +151,7 @@ const ContentCard = ({ content, onClose, isFavorite, onToggleFavorite }: Content
       {/* Error Report */}
       <div className="mt-2 border-t pt-2">
         {!showReport ? (
-          <button onClick={() => setShowReport(true)} className="flex items-center gap-1 text-[11px] text-muted-foreground hover:text-destructive transition-colors cursor-pointer">
+          <button onClick={() => setShowReport(true)} className="flex items-center gap-1 text-xs text-muted-foreground hover:text-destructive transition-colors cursor-pointer">
             <AlertTriangle size={12} /> 오류 제보
           </button>
         ) : (
@@ -155,11 +160,11 @@ const ContentCard = ({ content, onClose, isFavorite, onToggleFavorite }: Content
               className="w-full px-2.5 py-1.5 rounded-lg border bg-background text-foreground text-xs resize-none focus:outline-none focus:ring-1 focus:ring-destructive" />
             <div className="flex gap-1.5">
               <button onClick={handleReport} disabled={!reportMsg.trim() || sending}
-                className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium bg-destructive text-destructive-foreground hover:opacity-90 cursor-pointer disabled:opacity-50">
+                className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-destructive text-destructive-foreground hover:opacity-90 cursor-pointer disabled:opacity-50">
                 <Send size={11} />{sending ? '전송 중...' : '제보'}
               </button>
               <button onClick={() => { setShowReport(false); setReportMsg(''); }}
-                className="px-2.5 py-1 rounded-lg text-[11px] text-muted-foreground bg-muted hover:bg-muted/80 cursor-pointer">취소</button>
+                className="px-2.5 py-1 rounded-lg text-xs text-muted-foreground bg-muted hover:bg-muted/80 cursor-pointer">취소</button>
             </div>
           </div>
         )}

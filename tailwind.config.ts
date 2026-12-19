@@ -13,6 +13,11 @@ export default {
       },
     },
     extend: {
+      // 학생 화면은 가장 작은 글씨도 14px 이상. 관리자 화면(.admin-scale)만 원래 크기를 쓴다.
+      fontSize: {
+        xs: ['var(--fs-xs)', { lineHeight: '1.4' }],
+        sm: ['var(--fs-sm)', { lineHeight: '1.5' }],
+      },
       colors: {
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",

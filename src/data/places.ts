@@ -31,9 +31,9 @@ export const publicSubCategoryLabels: Record<PublicSubCategory, string> = {
 export const publicSubCategoryColors: Record<PublicSubCategory, string> = {
   government: '#1565C0',
   hospital: '#C62828',
-  fire: '#E65100',
+  fire: '#BF360C',
   police: '#283593',
-  post: '#EF6C00',
+  post: '#8A5A00',
   health: '#2E7D32',
   education: '#6A1B9A',
 };
@@ -48,11 +48,11 @@ export const categoryLabels: Record<PlaceCategory, string> = {
 };
 
 export const categoryColors: Record<PlaceCategory, string> = {
-  tourism: '#FF6B35',
+  tourism: '#C93F10',
   nature: '#2E7D32',
   culture: '#6A1B9A',
   public: '#1565C0',
-  experience: '#E65100',
+  experience: '#00796B',
   market: '#C62828',
 };
 

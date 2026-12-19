@@ -153,7 +153,7 @@ const PlaceRequestModal = ({ onClose }: PlaceRequestModalProps) => {
                 <input id="pr-name" value={name} onChange={e => setName(e.target.value)} maxLength={60}
                   aria-invalid={!!errors.name} aria-describedby={errors.name ? 'pr-name-err' : undefined}
                   placeholder="예) 거제식물원" className={inputClass} />
-                {errors.name && <p id="pr-name-err" className="text-[11px] text-destructive mt-1">{errors.name}</p>}
+                {errors.name && <p id="pr-name-err" className="text-xs text-destructive mt-1">{errors.name}</p>}
               </div>
 
               <div>
@@ -161,7 +161,7 @@ const PlaceRequestModal = ({ onClose }: PlaceRequestModalProps) => {
                 <input id="pr-address" value={address} onChange={e => setAddress(e.target.value)} maxLength={150}
                   aria-invalid={!!errors.address} aria-describedby={errors.address ? 'pr-address-err' : undefined}
                   placeholder="예) 경상남도 거제시 ..." className={inputClass} />
-                {errors.address && <p id="pr-address-err" className="text-[11px] text-destructive mt-1">{errors.address}</p>}
+                {errors.address && <p id="pr-address-err" className="text-xs text-destructive mt-1">{errors.address}</p>}
               </div>
 
               <div>
@@ -174,7 +174,7 @@ const PlaceRequestModal = ({ onClose }: PlaceRequestModalProps) => {
                     <option key={c} value={c}>{categoryLabels[c]}</option>
                   ))}
                 </select>
-                {errors.category && <p id="pr-category-err" className="text-[11px] text-destructive mt-1">{errors.category}</p>}
+                {errors.category && <p id="pr-category-err" className="text-xs text-destructive mt-1">{errors.category}</p>}
               </div>
 
               <div>
@@ -182,7 +182,7 @@ const PlaceRequestModal = ({ onClose }: PlaceRequestModalProps) => {
                 <input id="pr-phone" value={phone} onChange={e => setPhone(e.target.value)} maxLength={30} inputMode="tel"
                   aria-invalid={!!errors.phone} aria-describedby={errors.phone ? 'pr-phone-err' : undefined}
                   placeholder="예) 055-000-0000" className={inputClass} />
-                {errors.phone && <p id="pr-phone-err" className="text-[11px] text-destructive mt-1">{errors.phone}</p>}
+                {errors.phone && <p id="pr-phone-err" className="text-xs text-destructive mt-1">{errors.phone}</p>}
               </div>
 
               <div>
@@ -190,10 +190,10 @@ const PlaceRequestModal = ({ onClose }: PlaceRequestModalProps) => {
                 <textarea id="pr-desc" value={description} onChange={e => setDescription(e.target.value)} maxLength={300} rows={3}
                   aria-invalid={!!errors.description} aria-describedby={errors.description ? 'pr-desc-err' : undefined}
                   placeholder="예) 아이들이 체험하기 좋은 장소예요." className={`${inputClass} resize-none`} />
-                {errors.description && <p id="pr-desc-err" className="text-[11px] text-destructive mt-1">{errors.description}</p>}
+                {errors.description && <p id="pr-desc-err" className="text-xs text-destructive mt-1">{errors.description}</p>}
               </div>
 
-              <p className="text-[11px] text-muted-foreground">※ 신청하는 사람의 이름이나 연락처는 받지 않아요.</p>
+              <p className="text-xs text-muted-foreground">※ 신청하는 사람의 이름이나 연락처는 받지 않아요.</p>
 
               <div className="flex gap-2 pt-1 pb-1">
                 <button onClick={onClose} className="flex-1 px-3 py-2.5 rounded-lg bg-muted text-foreground text-sm font-bold cursor-pointer">취소</button>

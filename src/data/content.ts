@@ -37,11 +37,11 @@ export const contentCategoryIcons: Record<ContentCategory, string> = {
 };
 
 export const contentCategoryColors: Record<ContentCategory, string> = {
-  place: '#FF6B35',
+  place: '#C93F10',
   story: '#8B4513',
-  placename: '#2196F3',
-  heritage: '#FF8F00',
-  pastpresent: '#607D8B',
+  placename: '#1976D2',
+  heritage: '#B35C00',
+  pastpresent: '#546E7A',
   nature: '#2E7D32',
 };
 
@@ -699,7 +699,7 @@ export const pastPresent: MapContent[] = [
   },
   {
     id: 'pp2', name: '옥포조선소', contentType: 'pastpresent',
-    description: '1973년 대우조선해양(현 한화오션)이 설립되면서 작은 어촌이었던 옥포가 세계적인 조선소 도시로 변모했습니다.',
+    description: '1973년 옥포조선소 공사가 시작되어 1981년에 완성되면서, 작은 어촌이었던 옥포가 세계적인 조선소 도시로 바뀌었습니다. 지금은 한화오션이 운영합니다.',
     lat: 34.9100, lng: 128.7200, icon: '📷',
     oldImageCaption: '1970년대 옥포 어촌 마을',
     grade: 'all',
@@ -707,7 +707,7 @@ export const pastPresent: MapContent[] = [
   },
   {
     id: 'pp3', name: '거제대교', contentType: 'pastpresent',
-    description: '1971년 개통된 거제대교는 거제도와 통영을 연결한 최초의 다리입니다. 이전에는 배로만 오갈 수 있었습니다. 현재는 신거제대교(2010)도 함께 운영됩니다.',
+    description: '1971년 개통된 거제대교는 거제도와 통영을 연결한 최초의 다리입니다. 이전에는 배로만 오갈 수 있었습니다. 1999년에는 신거제대교도 놓였습니다.',
     lat: 34.8400, lng: 128.4800, icon: '📷',
     oldImageCaption: '1971년 거제대교 개통식',
     grade: 'all',

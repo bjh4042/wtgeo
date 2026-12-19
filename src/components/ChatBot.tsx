@@ -14,12 +14,13 @@ import {
 import { UNIT_STATS_DATE } from "@/data/gyeongnamStats";
 
 interface ChatBotProps {
+  cardOpen?: boolean;
   grade: 3 | 4;
 }
 
 type UITurn = ChatTurn & { followups?: string[] };
 
-const ChatBot = ({ grade }: ChatBotProps) => {
+const ChatBot = ({ grade, cardOpen }: ChatBotProps) => {
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<UITurn[]>([]);
   const [input, setInput] = useState("");
@@ -237,7 +238,7 @@ const ChatBot = ({ grade }: ChatBotProps) => {
       {!open && (
         <button
           onClick={() => setOpen(true)}
-          className="fixed bottom-16 md:bottom-6 left-3 md:left-6 z-40 w-12 h-12 md:w-14 md:h-14 rounded-full bg-primary text-primary-foreground shadow-lg flex items-center justify-center hover:opacity-90 active:scale-95 transition"
+          className={`${cardOpen ? 'hidden md:flex' : 'flex'} fixed bottom-20 md:bottom-4 left-3 md:left-auto md:right-4 z-30 w-14 h-14 rounded-full bg-primary text-primary-foreground shadow-lg items-center justify-center hover:opacity-90 active:scale-95 transition`}
           title="탐험대 챗봇"
           aria-label="챗봇 열기"
         >
@@ -248,7 +249,7 @@ const ChatBot = ({ grade }: ChatBotProps) => {
       {/* Chat panel */}
       {open && (
         <div
-          className="fixed inset-0 md:inset-auto md:bottom-6 md:left-6 z-[60] md:w-[380px] md:h-[560px] bg-card md:rounded-2xl shadow-2xl border flex flex-col animate-scale-in"
+          className="fixed inset-0 md:inset-auto md:bottom-4 md:right-4 z-[60] md:w-[380px] md:h-[560px] bg-card md:rounded-2xl shadow-2xl border flex flex-col animate-scale-in"
           role="dialog"
           aria-label="탐험대 챗봇"
         >
@@ -258,7 +259,7 @@ const ChatBot = ({ grade }: ChatBotProps) => {
               <MessageCircle size={18} />
               <div>
                 <div className="text-sm font-bold">탐험대 챗봇</div>
-                <div className="text-[11px] opacity-80">{scope} 정보만 답해요 · {grade}학년</div>
+                <div className="text-xs opacity-80">{scope} 정보만 답해요 · {grade}학년</div>
               </div>
             </div>
             <button
@@ -328,7 +329,7 @@ const ChatBot = ({ grade }: ChatBotProps) => {
                 : SUGGESTED_QUESTIONS[grade].slice(0, 3);
             return (
               <div className="border-t bg-muted/30 px-3 py-2">
-                <p className="text-[11px] font-semibold text-muted-foreground mb-1.5">
+                <p className="text-xs font-semibold text-muted-foreground mb-1.5">
                   💡 질문 가이드 {lastAssistant ? "· 방금 대화와 관련된 추천" : ""}
                 </p>
                 <div className="space-y-1">

@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, lazy, Suspense } from 'react';
+import { useState, useCallback, useEffect, useMemo, lazy, Suspense } from 'react';
 import { School } from '@/data/schools';
 import { Place, PlaceCategory, PublicSubCategory } from '@/data/places';
 import { MapContent, ContentCategory } from '@/data/content';
@@ -24,17 +24,42 @@ import FavoriteCourse from '@/components/FavoriteCourse';
 import PlaceSearchBar from '@/components/PlaceSearchBar';
 import ChatBot from '@/components/ChatBot';
 import { useFavorites } from '@/hooks/useFavorites';
+import PlaceList from '@/components/PlaceList';
+import ModalShell from '@/components/ModalShell';
+import ActivityHub from '@/components/ActivityHub';
+import MyRecords from '@/components/MyRecords';
+import WelcomeGuide from '@/components/WelcomeGuide';
+import { getFeelingStickers } from '@/lib/feelingStickers';
+const WorksheetActivity = lazy(() => import('@/components/WorksheetActivity'));
+const MapReading = lazy(() => import('@/components/MapReading'));
+const HeritageSort = lazy(() => import('@/components/HeritageSort'));
+const PastPresent = lazy(() => import('@/components/PastPresent'));
+const CityCompare = lazy(() => import('@/components/CityCompare'));
+const TeacherPanel = lazy(() => import('@/components/TeacherPanel'));
+import { Activity, getActivity } from '@/data/activities';
+import { applyTextSize, getLastVisit, getTextSize, hasStudentRecords, isGuideSeen, markGuideSeen, parseLessonLink, resetStudentRecords, saveLastVisit } from '@/lib/studentStore';
 import { incrementVisitorCount, getMergedSchoolByName, SCHOOLS_UPDATED_EVENT, PLACES_UPDATED_EVENT, CONTENT_UPDATED_EVENT, getMergedPlaces, getMergedContent, loadAllDataFromCloud, getVisitorCount, getTodayVisitorCount } from '@/data/dataManager';
 import { recordVisit } from '@/data/visitorStats';
-import { Home, Map, Route, MapPin, Star, MapPinPlus } from 'lucide-react';
+import { Backpack, Home, List, Map, NotebookPen } from 'lucide-react';
 
 type Step = 'consonant' | 'school' | 'grade' | 'explore';
+type Panel = 'hub' | 'records' | 'teacher' | 'guide' | 'list' | null;
+
+/** 수업 링크로 들어왔으면 학교·학년·활동을 미리 정한다. 잘못된 링크는 무시하고 첫 화면을 보여 준다. */
+function readLessonLink() {
+  const link = parseLessonLink(window.location.search);
+  const school = link && getMergedSchoolByName(link.school);
+  if (!link || !school) return null;
+  const activity = getActivity(link.activity);
+  return { school, grade: link.grade, activity: activity?.grades.includes(link.grade) ? activity : null };
+}
 
 const ExplorerPage = () => {
-  const [step, setStep] = useState<Step>('consonant');
+  const [lesson] = useState(readLessonLink);
+  const [step, setStep] = useState<Step>(lesson ? 'explore' : 'consonant');
   const [selectedConsonant, setSelectedConsonant] = useState<string>('');
-  const [selectedSchool, setSelectedSchool] = useState<School | null>(null);
-  const [selectedGrade, setSelectedGrade] = useState<3 | 4 | null>(null);
+  const [selectedSchool, setSelectedSchool] = useState<School | null>(lesson?.school ?? null);
+  const [selectedGrade, setSelectedGrade] = useState<3 | 4 | null>(lesson?.grade ?? null);
   const [selectedPlace, setSelectedPlace] = useState<Place | null>(null);
   const [selectedContent, setSelectedContent] = useState<MapContent | null>(null);
   const [activeCategories, setActiveCategories] = useState<ContentCategory[]>([]);
@@ -51,6 +76,11 @@ const ExplorerPage = () => {
   const [showRouteExplorer, setShowRouteExplorer] = useState(false);
   const [showPlaceNameOrigins, setShowPlaceNameOrigins] = useState(false);
   const [showFavorites, setShowFavorites] = useState(false);
+  const [panel, setPanel] = useState<Panel>(null);
+  const [activity, setActivity] = useState<Activity | null>(null);
+  const [stickers, setStickers] = useState(getFeelingStickers);
+  const [textSize, setTextSize] = useState(getTextSize);
+  useEffect(() => { applyTextSize(textSize); }, [textSize]);
   const [showAdmin, setShowAdmin] = useState(false);
   const [grade4VisibleIds, setGrade4VisibleIds] = useState<Set<string> | null>(null);
   const [focusLocation, setFocusLocation] = useState<{ lat: number; lng: number; key: string } | null>(null);
@@ -117,6 +147,7 @@ const ExplorerPage = () => {
   const handleSchoolSelect = (school: School) => { setSelectedSchool(school); setStep('grade'); };
   const handleGradeSelect = (grade: 3 | 4) => {
     setSelectedGrade(grade);
+    if (selectedSchool) saveLastVisit({ school: selectedSchool.name, grade });
     setZoomIn(true);
     setIsZooming(true);
     setStep('explore');
@@ -182,7 +213,49 @@ const ExplorerPage = () => {
     });
   };
 
+  const openActivity = useCallback((a: Activity) => {
+    setPanel(null);
+    if (a.id === 'quiz') setShowQuiz(true);
+    else if (a.id === 'route') setShowRouteExplorer(true);
+    else if (a.id === 'origins') setShowPlaceNameOrigins(true);
+    else if (a.id === 'gyeongnam') setShowGyeongnam(true);
+    else setActivity(a);
+  }, []);
+
+  // 수업 링크로 들어온 활동을 바로 연다.
+  useEffect(() => {
+    if (!lesson) return;
+    saveLastVisit({ school: lesson.school.name, grade: lesson.grade });
+    if (lesson.activity) openActivity(lesson.activity);
+  }, [lesson, openActivity]);
+
+  // 이 기기에서 처음 탐험을 시작하면 사용 방법을 보여 준다.
+  useEffect(() => {
+    if (step === 'explore' && !isZooming && !lesson?.activity && !isGuideSeen()) setPanel('guide');
+  }, [step, isZooming, lesson]);
+
+  const closeActivity = () => { setActivity(null); setStickers(getFeelingStickers()); };
+  const backToHub = () => { closeActivity(); setPanel('hub'); };
+  const showContentOnMap = (c: MapContent) => { closeActivity(); handleContentSelect(c); };
+
+  const lastVisit = getLastVisit();
+  const lastSchool = lastVisit && getMergedSchoolByName(lastVisit.school);
+  const handleContinue = () => {
+    if (!lastVisit || !lastSchool) return;
+    setSelectedSchool(lastSchool);
+    setSelectedGrade(lastVisit.grade);
+    setStep('explore');
+  };
+  const handleRestart = () => {
+    resetStudentRecords();
+    setStickers([]);
+    setPanel(null);
+    handleReset();
+  };
+
   const handleReset = () => {
+    // 수업 링크 주소가 남아 있으면 새로 고칠 때 다시 그 화면으로 돌아가므로 지운다.
+    if (window.location.search) window.history.replaceState(null, '', window.location.pathname);
     setStep('consonant');
     setSelectedConsonant('');
     setSelectedSchool(null);
@@ -197,20 +270,64 @@ const ExplorerPage = () => {
     setGrade4VisibleIds(null);
   };
 
+  const favoriteIds = useMemo(() => favorites.map(f => f.id), [favorites]);
+  const listProps = {
+    grade: selectedGrade ?? 3,
+    activeCategories, activePlaceCategories, activePublicSubCategories,
+    selectedId: selectedPlace?.id ?? selectedContent?.id,
+    onPlaceSelect: handlePlaceSelect,
+    onContentSelect: handleContentSelect,
+  } as const;
+
   return (
     <div className="flex flex-col h-[100dvh] overflow-hidden">
       {/* Header: hidden during zoom */}
       {(!isZooming || step !== 'explore') && (
         <AppHeader
           schoolName={step === 'explore' ? selectedSchool?.name : undefined}
-          onQuizOpen={step === 'explore' ? () => setShowQuiz(true) : undefined}
+          textSize={textSize}
+          onTextSizeChange={setTextSize}
+          onGuideOpen={step === 'explore' ? () => setPanel('guide') : undefined}
           onSourcesOpen={step === 'explore' ? () => setShowSources(true) : undefined}
-          onAdminOpen={() => setShowAdmin(true)}
+          onAdminOpen={step === 'explore' ? undefined : () => setShowAdmin(true)}
         />
       )}
 
       <NoticePopup />
-      {showQuiz && <QuizPopup onClose={() => setShowQuiz(false)} grade={selectedGrade} />}
+      {showQuiz && (
+        <QuizPopup
+          onClose={() => setShowQuiz(false)}
+          grade={selectedGrade}
+          onPlaceSelect={(p) => { setShowQuiz(false); handlePlaceSelect(p); }}
+          onContentSelect={(c) => { setShowQuiz(false); handleContentSelect(c); }}
+        />
+      )}
+      {step === 'explore' && selectedSchool && selectedGrade && !isZooming && (
+        <>
+          {panel === 'guide' && <WelcomeGuide onClose={() => { markGuideSeen(); setPanel(null); }} />}
+          {panel === 'hub' && (
+            <ActivityHub grade={selectedGrade} onSelect={openActivity} onClose={() => setPanel(null)}
+              onPlaceRequest={() => { setPanel(null); setShowPlaceRequest(true); }} onTeacher={() => setPanel('teacher')} />
+          )}
+          {panel === 'records' && (
+            <MyRecords favoriteCount={favorites.length} onClose={() => setPanel(null)} onOpenActivity={openActivity}
+              onOpenCourse={() => { setPanel(null); setShowFavorites(true); }} onRestart={handleRestart} />
+          )}
+          {panel === 'list' && (
+            <ModalShell title="📋 목록" onClose={() => setPanel(null)}>
+              <PlaceList {...listProps} onPlaceSelect={(p) => { setPanel(null); handlePlaceSelect(p); }} onContentSelect={(c) => { setPanel(null); handleContentSelect(c); }} />
+            </ModalShell>
+          )}
+          <Suspense fallback={<div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 text-lg font-bold text-white">불러오는 중...</div>}>
+            {panel === 'teacher' && <TeacherPanel schoolName={selectedSchool.name} grade={selectedGrade} onClose={() => setPanel(null)} onBack={() => setPanel('hub')} />}
+            {activity?.steps && <WorksheetActivity key={activity.id} activity={activity} grade={selectedGrade} schoolName={selectedSchool.name} favoriteIds={favoriteIds} onClose={closeActivity} onBack={backToHub} />}
+            {activity?.id === 'map-reading' && <MapReading school={selectedSchool} grade={selectedGrade} onClose={closeActivity} onBack={backToHub} />}
+            {activity?.id === 'heritage-sort' && <HeritageSort grade={selectedGrade} onClose={closeActivity} onBack={backToHub} onShowOnMap={showContentOnMap} />}
+            {activity?.id === 'past-present' && <PastPresent onClose={closeActivity} onBack={backToHub} onShowOnMap={showContentOnMap} />}
+            {activity?.id === 'city-compare' && <CityCompare onClose={closeActivity} onBack={backToHub} />}
+          </Suspense>
+        </>
+      )}
       {showSources && <SourcesPopup onClose={() => setShowSources(false)} />}
       {showPlaceRequest && <PlaceRequestModal onClose={() => setShowPlaceRequest(false)} />}
       {showGyeongnam && <Suspense fallback={<div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center"><div className="text-white">로딩 중...</div></div>}><GyeongnamExplorer onClose={() => setShowGyeongnam(false)} /></Suspense>}
@@ -233,9 +350,9 @@ const ExplorerPage = () => {
       )}
 
       {step !== 'explore' ? (
-        <main className="flex-1 flex items-center justify-center p-3 sm:p-4 md:p-6 overflow-auto">
-          <div className="w-full max-w-2xl">
-            {step === 'consonant' && <ConsonantFilter onSelect={handleConsonantSelect} />}
+        <main className="flex-1 flex p-3 sm:p-4 md:p-6 overflow-auto">
+          <div className="w-full max-w-2xl m-auto">
+            {step === 'consonant' && <ConsonantFilter onSelect={handleConsonantSelect} lastVisit={lastSchool ? lastVisit : null} hasRecords={hasStudentRecords()} onContinue={handleContinue} onRestart={handleRestart} />}
             {step === 'school' && (
               <SchoolSelector consonant={selectedConsonant} onSelect={handleSchoolSelect} onBack={() => setStep('consonant')} />
             )}
@@ -250,7 +367,7 @@ const ExplorerPage = () => {
           {!isZooming && (
             <div className="bg-card border-b z-20 shadow-sm">
               <div className="flex items-center">
-                <div className="flex-1 overflow-x-auto">
+                <div className="flex-1 min-w-0 overflow-x-auto">
                   <CategoryTabs activeCategories={activeCategories} onCategoryToggle={handleCategoryToggle} activePlaceCategories={activePlaceCategories} onPlaceCategoryToggle={handlePlaceCategoryToggle} activePublicSubCategories={activePublicSubCategories} onPublicSubCategoryToggle={handlePublicSubCategoryToggle} />
                 </div>
                 {/* Action buttons */}
@@ -264,56 +381,13 @@ const ExplorerPage = () => {
                       onSchoolSelect={(s) => setFocusLocation({ lat: s.lat, lng: s.lng, key: `${s.name}-${Date.now()}` })}
                     />
                   )}
-                  {/* Favorites button */}
-                  <button
-                    onClick={() => setShowFavorites(true)}
-                    aria-label="내 코스"
-                    className="relative flex items-center gap-1 px-2 sm:px-2.5 md:px-3 py-1.5 min-h-[36px] rounded-full text-xs font-bold cursor-pointer bg-accent/20 text-accent-foreground hover:bg-accent/40 transition-colors"
-                  >
-                    <Star size={12} className="md:w-3.5 md:h-3.5 fill-accent text-accent" />
-                    <span className="hidden sm:inline">내 코스</span>
-                    {favorites.length > 0 && (
-                      <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-destructive text-destructive-foreground text-[9px] flex items-center justify-center font-bold">
-                        {favorites.length}
-                      </span>
-                    )}
-                  </button>
-                  <button
-                    onClick={() => setShowRouteExplorer(true)}
-                    aria-label="경로 탐험"
-                    className="flex items-center gap-1 px-2 sm:px-2.5 md:px-3 py-1.5 min-h-[36px] rounded-full text-xs font-bold cursor-pointer bg-accent text-accent-foreground hover:bg-accent/80 transition-colors"
-                  >
-                    <Route size={12} className="md:w-3.5 md:h-3.5" />
-                    <span className="hidden sm:inline">경로탐험</span>
-                    <span className="sm:hidden">경로</span>
-                  </button>
-                  {selectedGrade === 3 && (
-                    <button
-                      onClick={() => setShowPlaceNameOrigins(true)}
-                      aria-label="지명 유래"
-                      className="flex items-center gap-1 px-2 sm:px-2.5 md:px-3 py-1.5 min-h-[36px] rounded-full text-xs font-bold cursor-pointer bg-[hsl(142,50%,42%)] text-[hsl(0,0%,100%)] hover:opacity-90 transition-colors"
-                    >
-                      <MapPin size={12} className="md:w-3.5 md:h-3.5" />
-                      <span className="hidden sm:inline">지명유래</span>
-                      <span className="sm:hidden">지명</span>
-                    </button>
-                  )}
-                  <button
-                    onClick={() => setShowPlaceRequest(true)}
-                    aria-label="장소 추가 신청"
-                    title="지도에 없는 장소를 알려주세요"
-                    className="flex items-center gap-1 px-2 sm:px-2.5 md:px-3 py-1.5 min-h-[36px] rounded-full text-xs font-medium cursor-pointer bg-muted text-muted-foreground hover:bg-muted/70 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                  >
-                    <MapPinPlus size={12} className="md:w-3.5 md:h-3.5" />
-                    <span className="hidden md:inline">장소 신청</span>
-                  </button>
                   {selectedGrade === 4 && (
                     <button
                       onClick={() => setShowGyeongnam(true)}
                       aria-label="경상남도 시·군 탐색"
-                      className="flex items-center gap-1 px-2 sm:px-2.5 md:px-3 py-1.5 min-h-[36px] rounded-full text-xs font-bold cursor-pointer bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
+                      className="flex items-center gap-1 px-3 min-h-[2.75rem] rounded-full text-sm font-bold cursor-pointer bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
                     >
-                      <Map size={12} className="md:w-3.5 md:h-3.5" />
+                      <Map size={18} />
                       <span className="hidden sm:inline">경남 시·군</span>
                       <span className="sm:hidden">경남</span>
                     </button>
@@ -326,8 +400,8 @@ const ExplorerPage = () => {
           <div className="flex-1 flex overflow-hidden relative">
             {/* Desktop Sidebar: minimal — only home + grade badge */}
             {!isZooming && (
-              <aside className="hidden md:flex w-44 lg:w-52 border-r bg-card flex-col overflow-hidden z-10 shadow-lg">
-                <div className="p-3 lg:p-4 border-b flex items-center justify-between">
+              <aside className="hidden md:flex w-64 lg:w-72 border-r bg-card flex-col overflow-hidden z-10 shadow-lg">
+                <div className="px-3 py-1 border-b flex items-center justify-between">
                   <button className="back-btn" onClick={handleReset}>
                     <Home size={16} /> 처음으로
                   </button>
@@ -337,8 +411,12 @@ const ExplorerPage = () => {
                     {selectedGrade}학년 · {selectedGrade === 3 ? '거제시' : '경상남도'}
                   </span>
                 </div>
-                <div className="flex-1 overflow-auto p-3 lg:p-4 text-xs text-muted-foreground leading-relaxed">
-                  상단 검색창에서 장소나 콘텐츠를 빠르게 찾아보세요.
+                <div className="grid grid-cols-2 gap-2 border-b p-3">
+                  <button type="button" onClick={() => setPanel('hub')} className="btn-main justify-center px-2"><Backpack size={20} />활동</button>
+                  <button type="button" onClick={() => setPanel('records')} className="btn-soft justify-center px-2"><NotebookPen size={20} />내 기록</button>
+                </div>
+                <div className="flex-1 overflow-auto">
+                  <PlaceList {...listProps} />
                 </div>
               </aside>
             )}
@@ -346,16 +424,18 @@ const ExplorerPage = () => {
             {/* Mobile bottom bar: home + grade badge only */}
             {!isZooming && (
               <div className="md:hidden absolute bottom-0 left-0 right-0 z-30 flex flex-col">
-                <div className="bg-card border-t px-2 sm:px-3 py-1.5 flex items-center justify-between gap-1 sm:gap-2 safe-bottom">
-                  <button className="back-btn text-xs" onClick={handleReset}>
-                    <Home size={14} /> <span className="hidden min-[400px]:inline">처음으로</span><span className="min-[400px]:hidden">홈</span>
-                  </button>
-                  <span className="text-xs font-semibold px-2 py-0.5 rounded-full whitespace-nowrap"
-                    style={{ backgroundColor: selectedGrade === 3 ? 'hsl(var(--grade-3))' : 'hsl(var(--grade-4))', color: 'white' }}
-                  >
-                    {selectedGrade}학년 · {selectedGrade === 3 ? '거제시' : '경상남도'}
-                  </span>
-                </div>
+                <nav className="bg-card border-t grid grid-cols-4 safe-bottom" aria-label="아래 메뉴">
+                  {([
+                    { label: '처음으로', icon: Home, onClick: handleReset },
+                    { label: '목록', icon: List, onClick: () => setPanel('list') },
+                    { label: '활동', icon: Backpack, onClick: () => setPanel('hub') },
+                    { label: '내 기록', icon: NotebookPen, onClick: () => setPanel('records') },
+                  ]).map(({ label, icon: Icon, onClick }) => (
+                    <button key={label} type="button" onClick={onClick} className="flex min-h-[3.5rem] flex-col items-center justify-center gap-0.5 text-sm font-bold text-foreground cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary">
+                      <Icon size={22} aria-hidden="true" />{label}
+                    </button>
+                  ))}
+                </nav>
               </div>
             )}
 
@@ -377,11 +457,13 @@ const ExplorerPage = () => {
                   isZooming={isZooming}
                   visiblePlaceIds={selectedGrade === 4 ? grade4VisibleIds : null}
                   focusLocation={focusLocation}
+                  stickers={stickers}
+                  fallback={<PlaceList {...listProps} showAllWhenEmpty />}
                 />
               )}
 
               {!isZooming && selectedPlace && selectedSchool && (
-                <div className="absolute bottom-14 md:bottom-4 left-1 right-1 sm:left-2 sm:right-2 md:left-4 md:right-auto md:max-w-sm z-20">
+                <div className="absolute bottom-[4.75rem] md:bottom-4 left-1 right-1 sm:left-2 sm:right-2 md:left-4 md:right-auto md:max-w-sm z-20">
                   <PlaceCard
                     place={selectedPlace}
                     school={selectedSchool}
@@ -393,7 +475,7 @@ const ExplorerPage = () => {
               )}
 
               {!isZooming && selectedContent && (
-                <div className="absolute bottom-14 md:bottom-4 left-1 right-1 sm:left-2 sm:right-2 md:left-4 md:right-auto md:max-w-sm z-20">
+                <div className="absolute bottom-[4.75rem] md:bottom-4 left-1 right-1 sm:left-2 sm:right-2 md:left-4 md:right-auto md:max-w-sm z-20">
                   <ContentCard
                     key={selectedContent.id}
                     content={selectedContent}
@@ -414,13 +496,13 @@ const ExplorerPage = () => {
         </Suspense>
       )}
 
-      {step === 'explore' && selectedGrade && !isZooming && (
-        <ChatBot grade={selectedGrade} />
+      {step === 'explore' && selectedGrade && !isZooming && textSize !== 'board' && (
+        <ChatBot grade={selectedGrade} cardOpen={!!(selectedPlace || selectedContent)} />
       )}
 
       {/* Footer */}
       {step !== 'explore' && (
-        <footer className="text-center py-2 md:py-3 text-[10px] md:text-xs text-muted-foreground space-y-0.5">
+        <footer className="text-center py-2 md:py-3 text-xs md:text-xs text-muted-foreground space-y-0.5">
           <div className="flex items-center justify-center gap-2 flex-wrap">
             <span>© 2025 수박쌤. 원작: 인디스쿨 니카쌤</span>
             <span className="text-muted-foreground/30">|</span>

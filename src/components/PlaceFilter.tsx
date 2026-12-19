@@ -82,7 +82,7 @@ const PlaceFilter = ({ grade, onPlaceSelect }: PlaceFilterProps) => {
       {activeCategory === 'public' && (
         <div className="flex flex-wrap gap-1.5 pl-1">
           <button
-            className={`text-[11px] px-2 py-1 rounded-full cursor-pointer transition-all font-medium ${!activeSubCategory ? 'ring-2 ring-primary' : ''}`}
+            className={`text-xs px-2 py-1 rounded-full cursor-pointer transition-all font-medium ${!activeSubCategory ? 'ring-2 ring-primary' : ''}`}
             style={{ backgroundColor: 'hsl(var(--muted))', color: 'hsl(var(--foreground))' }}
             onClick={() => setActiveSubCategory(null)}
           >
@@ -94,7 +94,7 @@ const PlaceFilter = ({ grade, onPlaceSelect }: PlaceFilterProps) => {
             return (
               <button
                 key={sub}
-                className={`text-[11px] px-2 py-1 rounded-full cursor-pointer transition-all font-medium ${isActive ? 'ring-2 ring-offset-1' : ''}`}
+                className={`text-xs px-2 py-1 rounded-full cursor-pointer transition-all font-medium ${isActive ? 'ring-2 ring-offset-1' : ''}`}
                 style={{
                   backgroundColor: isActive ? color : color + '18',
                   color: isActive ? 'white' : color,
