@@ -3,11 +3,12 @@ import { ImagePlus } from 'lucide-react';
 import { getMergedContent } from '@/data/dataManager';
 import { MapContent } from '@/data/content';
 import { CHANGE_SETS, TIMELINE } from '@/data/learning';
+import { CITY_OPTIONS, cityOf } from '@/lib/cityFilter';
 import ModalShell from './ModalShell';
 import PhotoCredit from './PhotoCredit';
 import PhotoCompare from './PhotoCompare';
 
-type Tab = 'timeline' | 'change' | 'photo';
+type Tab = 'cities' | 'timeline' | 'change' | 'photo';
 const TABS: { id: Tab; label: string }[] = [{ id: 'timeline', label: '📜 연표' }, { id: 'change', label: '🚗 교통과 통신' }, { id: 'photo', label: '📷 사진 비교' }];
 
 const MyPhotos = () => {
@@ -35,9 +36,12 @@ const MyPhotos = () => {
   );
 };
 
-const PastPresent = ({ onClose, onBack, onShowOnMap }: { onClose: () => void; onBack: () => void; onShowOnMap: (c: MapContent) => void }) => {
-  const [tab, setTab] = useState<Tab>('timeline');
+const CITY_TAB: { id: Tab; label: string } = { id: 'cities', label: '🏙️ 경남 곳곳' };
+
+const PastPresent = ({ grade, onClose, onBack, onShowOnMap }: { grade: 3 | 4; onClose: () => void; onBack: () => void; onShowOnMap: (c: MapContent) => void }) => {
+  const [tab, setTab] = useState<Tab>(grade === 4 ? 'cities' : 'timeline');
   const contents = getMergedContent();
+  const byCity = CITY_OPTIONS.map((c) => ({ ...c, items: contents.filter((x) => x.contentType === 'pastpresent' && cityOf(x) === c.id) })).filter((c) => c.items.length > 0);
   const photos = contents.filter((c) => c.oldImageUrl && c.imageUrl);
   const mapButton = (id?: string) => {
     const item = id && contents.find((c) => c.id === id);
@@ -46,9 +50,28 @@ const PastPresent = ({ onClose, onBack, onShowOnMap }: { onClose: () => void; on
 
   return (
     <ModalShell title="📷 옛날과 오늘날" onClose={onClose} onBack={onBack}>
-      <div className="mb-4 grid grid-cols-3 gap-1.5">
-        {TABS.map((t) => <button key={t.id} type="button" aria-pressed={tab === t.id} onClick={() => setTab(t.id)} className={`chip justify-center ${tab === t.id ? 'bg-primary text-primary-foreground' : 'bg-muted text-foreground'}`}>{t.label}</button>)}
+      <div className={`mb-4 grid gap-1.5 ${grade === 4 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'}`}>
+        {(grade === 4 ? [CITY_TAB, ...TABS] : TABS).map((t) => <button key={t.id} type="button" aria-pressed={tab === t.id} onClick={() => setTab(t.id)} className={`chip justify-center ${tab === t.id ? 'bg-primary text-primary-foreground' : 'bg-muted text-foreground'}`}>{t.label}</button>)}
       </div>
+
+      {tab === 'cities' && (
+        <div className="space-y-4">
+          {byCity.map((c) => (
+            <section key={c.id}>
+              <h3 className="mb-1 text-lg font-bold text-primary">{c.name}</h3>
+              <ul className="space-y-2">
+                {c.items.map((x) => (
+                  <li key={x.id} className="rounded-xl border-2 bg-background p-3">
+                    <p className="text-base font-bold text-foreground">{x.name}</p>
+                    <p className="text-base leading-relaxed text-foreground">{x.description}</p>
+                    {mapButton(x.id)}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+      )}
 
       {tab === 'timeline' && (
         <ol className="ml-2 border-l-4 border-primary/30">

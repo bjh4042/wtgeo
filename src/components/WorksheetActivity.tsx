@@ -3,6 +3,7 @@ import { createPortal, flushSync } from 'react-dom';
 import { Check, ChevronLeft, ChevronRight, Download, Plus, Printer, Search, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Activity, ActivityStep, buildReport, isStepDone, ReportSection } from '@/data/activities';
+import { cityName, cityOf } from '@/lib/cityFilter';
 import { getMergedContentByCategory, getMergedPlacesByGrade } from '@/data/dataManager';
 import { getGyeongnamCities } from '@/data/gyeongnam';
 import { getWorksheets, PickedPlace, saveWorksheet, StepAnswer } from '@/lib/studentStore';
@@ -26,8 +27,9 @@ const POSTER_COLORS: Record<string, [string, string]> = {
 function getOptions(from: Extract<ActivityStep, { kind: 'place' }>['from'], grade: 3 | 4): Option[] {
   const list: Option[] = [];
   const places = getMergedPlacesByGrade(grade);
+  const where = (item: Parameters<typeof cityOf>[0]) => (grade === 4 ? `${cityName(cityOf(item))} · ` : '');
   const content = (type: 'heritage' | 'pastpresent' | 'nature') =>
-    getMergedContentByCategory(type, grade).forEach((c) => list.push({ id: c.id, name: c.name, sub: c.description, lat: c.lat, lng: c.lng }));
+    getMergedContentByCategory(type, grade).forEach((c) => list.push({ id: c.id, name: c.name, sub: where(c) + c.description, lat: c.lat, lng: c.lng }));
   for (const f of from) {
     if (f === 'city') {
       getGyeongnamCities().filter((c) => c.id !== 'gyeongnam' && c.id !== 'geoje')
@@ -35,7 +37,7 @@ function getOptions(from: Extract<ActivityStep, { kind: 'place' }>['from'], grad
     } else if (f === 'heritage' || f === 'pastpresent' || f === 'nature') content(f);
     else {
       places.filter((p) => f === 'public' ? p.category === 'public' : f === 'market' ? p.category === 'market' : p.category !== 'public')
-        .forEach((p) => list.push({ id: p.id, name: p.name, sub: p.description, lat: p.lat, lng: p.lng }));
+        .forEach((p) => list.push({ id: p.id, name: p.name, sub: where(p) + p.description, lat: p.lat, lng: p.lng }));
     }
   }
   const seen = new Set<string>();

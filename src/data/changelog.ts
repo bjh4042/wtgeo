@@ -3,6 +3,16 @@ export interface Release { version: string; date: string; changes: string[] }
 
 export const CHANGELOG: Release[] = [
   {
+    version: '2.2',
+    date: '2026-12-19',
+    changes: [
+      '4학년 옛이야기, 지명, 국가유산, 옛날과 오늘날, 자연, 장소에 경상남도 18개 시·군 자료를 넣었어요.',
+      '4학년은 지도와 목록에서 시·군을 골라 볼 수 있어요.',
+      '시·군 로고와 마스코트를 새로 바꿨어요.',
+      '로고, 챗봇, 오류 제보가 열리지 않던 문제를 고쳤어요.',
+    ],
+  },
+  {
     version: '2.1',
     date: '2026-12-19',
     changes: [

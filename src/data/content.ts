@@ -1,8 +1,12 @@
 // 새로운 콘텐츠 카테고리 시스템
 export type ContentCategory = 'place' | 'story' | 'placename' | 'heritage' | 'pastpresent' | 'nature';
 
+import { gyeongnamContent } from './contentGyeongnam';
+
 export interface MapContent {
   id: string;
+  /** 4학년 자료가 있는 시·군 */
+  cityId?: string;
   name: string;
   contentType: ContentCategory;
   description: string;
@@ -175,6 +179,7 @@ export const stories: MapContent[] = [
     grade: 'all',
     referenceUrl: 'https://www.geoje.go.kr/kids/index.geoje?menuCd=DOM_000010804016000000',
   },
+  ...gyeongnamContent('story'),
 ];
 // ===== 지명 유래 =====
 export const placenames: MapContent[] = [
@@ -248,6 +253,7 @@ export const placenames: MapContent[] = [
     grade: 'all',
     referenceUrl: 'https://www.geoje.go.kr',
   },
+  ...gyeongnamContent('placename'),
 ];
 
 // ===== 국가유산 =====
@@ -685,6 +691,7 @@ export const heritages: MapContent[] = [
     grade: 'all',
     referenceUrl: 'https://www.heritage.go.kr/heri/cul/culSelectRegionList.do?s_ctcd=38&ccbaKdcd=&ccbaAsno=&ccbaCtcd=&ccbaCpno=&ccbaLcto=26&culPageNo=2&header=region&pageNo=1_3_1_1&returnUrl=%2Fheri%2Fcul%2FculSelectRegionList.do&searchCondition=&searchCondition2=&region=2&s_kdcdArr=00&province=38&city=26',
   },
+  ...gyeongnamContent('heritage'),
 ];
 
 // ===== 옛날과 오늘날 =====
@@ -729,6 +736,7 @@ export const pastPresent: MapContent[] = [
     grade: 'all',
     referenceUrl: 'https://tour.geoje.go.kr',
   },
+  ...gyeongnamContent('pastpresent'),
 ];
 
 // ===== 자연 =====
@@ -789,6 +797,7 @@ export const natureContent: MapContent[] = [
     grade: 'all',
     referenceUrl: 'https://tour.geoje.go.kr',
   },
+  ...gyeongnamContent('nature'),
 ];
 
 // 출처 목록
@@ -799,6 +808,8 @@ export const sources = [
   { name: '거제문화원', url: 'https://www.geojemunhwa.or.kr' },
   { name: '경상남도 공식 홈페이지', url: 'https://www.gyeongnam.go.kr' },
   { name: '한국관광공사', url: 'https://korean.visitkorea.or.kr' },
+  { name: '한국민족문화대백과사전', url: 'https://encykorea.aks.ac.kr' },
+  { name: '한국향토문화전자대전', url: 'https://www.grandculture.net' },
   { name: '거제시 관광포털', url: 'https://tour.geoje.go.kr' },
 ];
 

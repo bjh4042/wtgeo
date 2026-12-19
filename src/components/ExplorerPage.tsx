@@ -85,6 +85,7 @@ const ExplorerPage = () => {
   const [showAdmin, setShowAdmin] = useState(false);
   const [showPrivacy, setShowPrivacy] = useState(false);
   const [grade4VisibleIds, setGrade4VisibleIds] = useState<Set<string> | null>(null);
+  const [cityFilter, setCityFilter] = useState<string | null>(null);
   const [focusLocation, setFocusLocation] = useState<{ lat: number; lng: number; key: string } | null>(null);
 
   const { favorites, isFavorite, toggleFavorite, removeFavorite, clearAll, reorder, courseName, setCourseName } = useFavorites();
@@ -270,7 +271,15 @@ const ExplorerPage = () => {
     setZoomIn(false);
     setIsZooming(false);
     setGrade4VisibleIds(null);
+    setCityFilter(null);
   };
+
+  // 시·군을 바꾸면 열려 있던 설명을 닫아야 지도가 그곳으로 옮겨 간다.
+  const changeCity = useCallback((id: string | null) => {
+    setSelectedPlace(null);
+    setSelectedContent(null);
+    setCityFilter(id);
+  }, []);
 
   const favoriteIds = useMemo(() => favorites.map(f => f.id), [favorites]);
   const listProps = {
@@ -279,6 +288,8 @@ const ExplorerPage = () => {
     selectedId: selectedPlace?.id ?? selectedContent?.id,
     onPlaceSelect: handlePlaceSelect,
     onContentSelect: handleContentSelect,
+    cityFilter,
+    onCityFilterChange: changeCity,
   } as const;
 
   return (
@@ -327,7 +338,7 @@ const ExplorerPage = () => {
             {activity?.steps && <WorksheetActivity key={activity.id} activity={activity} grade={selectedGrade} schoolName={selectedSchool.name} favoriteIds={favoriteIds} onClose={closeActivity} onBack={backToHub} />}
             {activity?.id === 'map-reading' && <MapReading school={selectedSchool} grade={selectedGrade} onClose={closeActivity} onBack={backToHub} />}
             {activity?.id === 'heritage-sort' && <HeritageSort grade={selectedGrade} onClose={closeActivity} onBack={backToHub} onShowOnMap={showContentOnMap} />}
-            {activity?.id === 'past-present' && <PastPresent onClose={closeActivity} onBack={backToHub} onShowOnMap={showContentOnMap} />}
+            {activity?.id === 'past-present' && <PastPresent grade={selectedGrade} onClose={closeActivity} onBack={backToHub} onShowOnMap={showContentOnMap} />}
             {activity?.id === 'city-compare' && <CityCompare onClose={closeActivity} onBack={backToHub} />}
           </Suspense>
         </>
@@ -461,6 +472,8 @@ const ExplorerPage = () => {
                   isZooming={isZooming}
                   visiblePlaceIds={selectedGrade === 4 ? grade4VisibleIds : null}
                   focusLocation={focusLocation}
+                  cityFilter={cityFilter}
+                  onCityFilterChange={changeCity}
                   stickers={stickers}
                   fallback={<PlaceList {...listProps} showAllWhenEmpty />}
                 />

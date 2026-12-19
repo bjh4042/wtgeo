@@ -22,13 +22,15 @@ describe("경상남도 통계", () => {
 
   it("갱신 전에 저장된 인구는 무시하고, 갱신 후에 저장한 값은 적용한다", async () => {
     rows.value = [
-      { city_id: "geoje", population: 237000, area: 401.6, mascot: "몽꾸", updated_at: "2026-04-28T14:10:40+00:00" },
-      { city_id: "jinju", population: 333000, updated_at: "2027-01-10T00:00:00+00:00" },
+      { city_id: "geoje", population: 237000, area: 401.6, mascot: "몽꾸", logo_url: "https://example.com/old.png", updated_at: "2026-04-28T14:10:40+00:00" },
+      { city_id: "jinju", population: 333000, mascot: "새 마스코트", updated_at: "2027-01-10T00:00:00+00:00" },
     ];
     await loadGyeongnamEditsFromCloud();
     expect(getGyeongnamCity("geoje")?.population).toBe(228375);
     expect(getGyeongnamCity("geoje")?.mascot).toBe("몽꾸");
+    expect(getGyeongnamCity("geoje")?.logoUrl).toBe("/cities/geoje-logo.png");
     expect(getGyeongnamCity("jinju")?.population).toBe(333000);
+    expect(getGyeongnamCity("jinju")?.mascot).toBe("새 마스코트");
   });
 });
 

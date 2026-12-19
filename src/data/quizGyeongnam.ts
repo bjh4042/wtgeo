@@ -158,9 +158,9 @@ export const quizQuestionsGyeongnam: QuizQuestion[] = [
     id: 20,
     question: '거제시의 마스코트 이름은?',
     type: 'choice',
-    options: ['벼리', '몽꾸·돌이', '해랑이', '가야'],
+    options: ['벼리', '몽꾸', '해랑이', '하모'],
     answer: 1,
-    explanation: '거제시의 마스코트는 몽돌해변에서 유래한 "몽꾸"와 "돌이"입니다.',
+    explanation: '거제시의 마스코트는 "몽꾸"입니다. 거제 바닷가의 동글동글한 몽돌과 "꿈을 꾸다"를 합친 이름입니다.',
   },
 ];
 

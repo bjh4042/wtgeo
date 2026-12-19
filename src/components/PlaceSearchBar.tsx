@@ -2,6 +2,7 @@ import { useState, useRef, useEffect, useMemo } from 'react';
 import { Search, X } from 'lucide-react';
 import { Place, categoryLabels, categoryColors } from '@/data/places';
 import { MapContent, contentCategoryLabels, contentCategoryIcons, contentCategoryColors } from '@/data/content';
+import { cityName, cityOf } from '@/lib/cityFilter';
 import { School } from '@/data/schools';
 import { getMergedPlacesByGrade, getMergedContent, getMergedSchools, PLACES_UPDATED_EVENT, CONTENT_UPDATED_EVENT, SCHOOLS_UPDATED_EVENT } from '@/data/dataManager';
 
@@ -57,16 +58,18 @@ const PlaceSearchBar = ({ grade, onPlaceSelect, onContentSelect, onSchoolSelect 
       const name = r.item.name.toLowerCase();
       const desc = r.kind === 'school' ? '' : ((r.item as Place | MapContent).description || '').toLowerCase();
       const addr = (r.kind === 'place' || r.kind === 'school') ? (r.item.address || '').toLowerCase() : '';
+      // 4학년은 '통영'처럼 시·군 이름으로도 찾을 수 있다.
+      const city = grade === 4 && r.kind === 'content' ? cityName(cityOf(r.item)) : '';
       let score = 0;
       if (name.startsWith(q)) score = 100;
       else if (name.includes(q)) score = 80;
-      else if (addr.includes(q)) score = 50;
+      else if (addr.includes(q) || city.includes(q)) score = 50;
       else if (desc.includes(q)) score = 20;
       if (score > 0) scored.push({ r, score });
     }
     scored.sort((a, b) => b.score - a.score || a.r.item.name.localeCompare(b.r.item.name));
     return scored.slice(0, MAX_RESULTS).map(s => s.r);
-  }, [query, dataset]);
+  }, [query, dataset, grade]);
 
   // Click outside to close
   useEffect(() => {
@@ -172,7 +175,7 @@ const PlaceSearchBar = ({ grade, onPlaceSelect, onContentSelect, onSchoolSelect 
                 } else if (r.kind === 'content') {
                   color = contentCategoryColors[r.item.contentType];
                   label = `${contentCategoryIcons[r.item.contentType]} ${contentCategoryLabels[r.item.contentType]}`;
-                  sub = r.item.description?.slice(0, 40) || '';
+                  sub = `${grade === 4 ? `${cityName(cityOf(r.item))} · ` : ''}${r.item.description?.slice(0, 40) || ''}`;
                   key = `content-${r.item.id}`;
                 } else {
                   color = '#6A1B9A';

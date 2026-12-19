@@ -19,13 +19,13 @@ describe("filter sync", () => {
     const words = [...arr.matchAll(/"([^"]+)"/g)].map(m => m[1]);
     expect(words).toEqual(forbiddenWords);
   });
-  it("실제 데이터 336건 오탐 0", () => {
+  it("실제 데이터 540건 오탐 0", () => {
     const names = [
       ...places.map(p => p.name),
       ...schools.map(s => s.name),
       ...[...stories, ...placenames, ...heritages, ...pastPresent, ...natureContent].map(c => c.name),
     ];
-    expect(names.length).toBe(336);
+    expect(names.length).toBe(540);
     expect(names.filter(containsBlockedWord)).toEqual([]);
   });
 });

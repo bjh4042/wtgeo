@@ -82,6 +82,12 @@ export const HERITAGE_ANSWER: Record<string, HeritageKind> = {
   h14: 'buddhist', h32: 'buddhist', h33: 'buddhist', h34: 'buddhist', h45: 'buddhist', h46: 'buddhist',
   h36: 'tomb', h37: 'tomb', h38: 'tomb', h52: 'tomb', h53: 'tomb',
   h6: 'nature', h19: 'nature', h35: 'nature', h40: 'nature', h41: 'nature', h42: 'nature', h43: 'nature', h44: 'nature',
+  // 4학년: 경상남도 시·군
+  'gn-hamyang-h1': 'building', 'gn-hamyang-h2': 'building', 'gn-geochang-h3': 'building', 'gn-tongyeong-h1': 'building', 'gn-tongyeong-h3': 'building', 'gn-gosung-h3': 'building', 'gn-miryang-h3': 'building',
+  'gn-hapcheon-h1': 'buddhist', 'gn-uiryeong-h3': 'buddhist', 'gn-gimhae-h3': 'buddhist',
+  'gn-sancheong-h2': 'tomb', 'gn-geochang-h1': 'tomb', 'gn-hapcheon-h2': 'tomb', 'gn-yangsan-h1': 'tomb', 'gn-haman-h1': 'tomb', 'gn-gosung-h1': 'tomb', 'gn-gimhae-h1': 'tomb',
+  'gn-hamyang-h3': 'nature', 'gn-geochang-h2': 'nature', 'gn-hapcheon-h3': 'nature', 'gn-yangsan-h2': 'nature', 'gn-haman-h3': 'nature', 'gn-uiryeong-h1': 'nature', 'gn-uiryeong-h2': 'nature', 'gn-gosung-h2': 'nature', 'gn-gimhae-h2': 'nature', 'gn-miryang-h1': 'nature',
+  'gn-changwon-h1': 'building', 'gn-changwon-h3': 'nature', 'gn-jinju-h1': 'nature', 'gn-jinju-h2': 'buddhist', 'gn-jinju-h3': 'buddhist', 'gn-sacheon-h2': 'nature', 'gn-namhae-h3': 'building', 'gn-hadong-h2': 'defense', 'gn-hadong-h3': 'nature',
 };
 
 export interface TimelineItem { year: string; title: string; text: string; contentId?: string }

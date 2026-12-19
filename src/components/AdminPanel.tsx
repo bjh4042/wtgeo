@@ -17,7 +17,7 @@ import { parseExcelToPlaces, exportPlacesToExcel, parseExcelToContent, exportCon
 import { uploadImageToStorage } from '@/lib/uploadImage';
 import { setAdminPassword, clearAdminPassword, verifyAdminPassword, adminApi } from '@/lib/adminApi';
 import { toast } from 'sonner';
-import { parseCoords, trimText, isBlank, tooLong, safeUrl, MAX_NAME_LEN, MAX_ADDRESS_LEN, MAX_TEXT_LEN } from '@/lib/adminValidation';
+import { parseCoords, trimText, isBlank, tooLong, safeUrl, isBundledImage, MAX_NAME_LEN, MAX_ADDRESS_LEN, MAX_TEXT_LEN } from '@/lib/adminValidation';
 
 export interface SiteInfo {
   serviceName: string;
@@ -343,7 +343,7 @@ const AdminPanel = ({ isOpen, onClose }: AdminPanelProps) => {
     const coords = parseCoords(lat, lng);
     if (!coords.ok) { toast.error(coords.error!); return null; }
     for (const u of urls) {
-      if (u && u.trim() && !safeUrl(u)) { toast.error('링크는 http:// 또는 https:// 로 시작해야 합니다.'); return null; }
+      if (u && u.trim() && !safeUrl(u) && !isBundledImage(u)) { toast.error('링크는 http:// 또는 https:// 로 시작해야 합니다.'); return null; }
     }
     return { name: trimmedName, lat: coords.lat, lng: coords.lng };
   };

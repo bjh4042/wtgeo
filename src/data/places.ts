@@ -1,9 +1,13 @@
+import { gyeongnamPlaces } from './contentGyeongnam';
+
 export type PlaceCategory = 'tourism' | 'nature' | 'culture' | 'public' | 'experience' | 'market';
 
 export type PublicSubCategory = 'government' | 'hospital' | 'fire' | 'police' | 'post' | 'health' | 'education';
 
 export interface Place {
   id: string;
+  /** 4학년 자료가 있는 시·군 */
+  cityId?: string;
   name: string;
   category: PlaceCategory;
   subCategory?: PublicSubCategory;
@@ -1266,6 +1270,7 @@ export const places: Place[] = [
     address: '경상남도 진주시 남강로 626-35', lat: 35.188234, lng: 128.074567, grade: 4,
     referenceUrl: 'https://jinju.museum.go.kr',
   },
+  ...gyeongnamPlaces,
 ];
 
 export function getPlacesByGrade(grade: 3 | 4): Place[] {

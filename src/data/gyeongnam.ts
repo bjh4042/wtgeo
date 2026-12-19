@@ -16,6 +16,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { adminApi } from '@/lib/adminApi';
 import { getAppImageUrl } from "@/lib/imageUrl";
 import { CITY_STATS, PROVINCE_STATS, STATS_UPDATED_AT } from './gyeongnamStats';
+import { CITY_SYMBOLS, SYMBOLS_UPDATED_AT } from './citySymbols';
 
 export interface GyeongnamCity {
   id: string;
@@ -57,15 +58,17 @@ export async function loadGyeongnamEditsFromCloud(): Promise<void> {
       const edits: Record<string, Partial<GyeongnamCity>> = {};
       data.forEach((row: any) => {
         const edit: Partial<GyeongnamCity> = {};
-        if (row.logo_url) edit.logoUrl = getAppImageUrl(row.logo_url);
-        if (row.mascot_image_url) edit.mascotImageUrl = getAppImageUrl(row.mascot_image_url);
+        // 로고·마스코트도 갱신하기 전에 저장된 값은 옛 자료이므로 쓰지 않는다.
+        const symbolsAreCurrent = !!row.updated_at && Date.parse(row.updated_at) >= Date.parse(SYMBOLS_UPDATED_AT);
+        if (symbolsAreCurrent && row.logo_url) edit.logoUrl = getAppImageUrl(row.logo_url);
+        if (symbolsAreCurrent && row.mascot_image_url) edit.mascotImageUrl = getAppImageUrl(row.mascot_image_url);
         if (row.name) edit.name = row.name;
         if (row.name_hanja) edit.nameHanja = row.name_hanja;
         // 통계를 갱신하기 전에 저장된 인구·면적은 옛 수치이므로 쓰지 않는다. (이후에 저장한 값은 그대로 적용)
         const statsAreCurrent = !!row.updated_at && Date.parse(row.updated_at) >= Date.parse(STATS_UPDATED_AT);
         if (statsAreCurrent && row.population != null) edit.population = row.population;
         if (statsAreCurrent && row.area != null) edit.area = Number(row.area);
-        if (row.mascot) edit.mascot = row.mascot;
+        if (symbolsAreCurrent && row.mascot) edit.mascot = row.mascot;
         if (row.mascot_emoji) edit.mascotEmoji = row.mascot_emoji;
         if (row.official_site) edit.officialSite = row.official_site;
         if (row.name_origin) edit.nameOrigin = row.name_origin;
@@ -84,9 +87,9 @@ export async function loadGyeongnamEditsFromCloud(): Promise<void> {
       const saved = localStorage.getItem('geoje-gyeongnam-edits');
       if (saved) {
         const parsed = JSON.parse(saved) as Record<string, Partial<GyeongnamCity>>;
-        // 기기에 남은 값은 저장 시각을 알 수 없으므로 인구·면적은 최신 통계를 쓴다.
+        // 기기에 남은 값은 저장 시각을 알 수 없으므로 인구·면적과 로고·마스코트는 최신 자료를 쓴다.
         cloudEditsCache = Object.fromEntries(
-          Object.entries(parsed).map(([id, { population: _p, area: _a, ...rest }]) => [id, rest]),
+          Object.entries(parsed).map(([id, { population: _p, area: _a, logoUrl: _l, mascot: _m, mascotImageUrl: _i, ...rest }]) => [id, rest]),
         );
       }
     } catch {}
@@ -501,7 +504,7 @@ export function getGyeongnamCities(): GyeongnamCity[] {
     const boundary = detailedBoundariesCache?.[city.id] || city.boundary;
     const baseDetails = CITY_DETAILS[city.id];
     const stats = city.id === 'gyeongnam' ? PROVINCE_STATS : CITY_STATS[city.id];
-    const base = stats ? { ...city, population: stats.population, area: stats.area } : city;
+    const base = { ...city, ...CITY_SYMBOLS[city.id], ...(stats && { population: stats.population, area: stats.area }) };
     const merged = edit ? { ...base, ...edit } as GyeongnamCity : { ...base };
     if (!edit?.boundary && boundary) {
       merged.boundary = boundary;
