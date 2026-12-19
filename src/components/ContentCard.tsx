@@ -1,10 +1,15 @@
 import { MapContent, contentCategoryColors, contentCategoryIcons, contentCategoryLabels } from '@/data/content';
+import { safeUrl } from '@/lib/adminValidation';
 import { getRoadViewUrl } from '@/data/places';
 import { X, ExternalLink, Youtube, Eye, MapPin, Star, AlertTriangle, Send } from 'lucide-react';
 import { useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { containsPersonalInfo, PERSONAL_INFO_MESSAGE } from '@/lib/contentFilter';
 import { toast } from 'sonner';
 import RoadViewModal from './RoadViewModal';
+import PhotoCompare from './PhotoCompare';
+import GlossaryText from './GlossaryText';
+import PhotoCredit from './PhotoCredit';
 
 interface ContentCardProps {
   content: MapContent;
@@ -25,6 +30,7 @@ const ContentCard = ({ content, onClose, isFavorite, onToggleFavorite }: Content
 
   const handleReport = async () => {
     if (!reportMsg.trim()) return;
+    if (containsPersonalInfo(reportMsg)) { toast.error(PERSONAL_INFO_MESSAGE); return; }
     setSending(true);
     const { error } = await supabase.from('error_reports').insert({
       place_id: content.id,
@@ -40,15 +46,16 @@ const ContentCard = ({ content, onClose, isFavorite, onToggleFavorite }: Content
   };
 
   return (
-    <div className="place-card animate-scale-in max-w-sm">
+    <div className="place-card animate-scale-in max-w-sm max-h-[58dvh] overflow-y-auto">
       {content.imageUrl && !imgError && (
         <div className="relative -mx-5 -mt-5 mb-3 rounded-t-xl overflow-hidden">
           <img
             src={content.imageUrl}
             alt={content.name}
-            className="w-full h-36 object-cover"
+            className="w-full h-44 object-cover"
             onError={() => setImgError(true)}
           />
+          <PhotoCredit url={content.imageUrl} />
         </div>
       )}
 
@@ -62,17 +69,11 @@ const ContentCard = ({ content, onClose, isFavorite, onToggleFavorite }: Content
           </span>
           <h3 className="text-base font-bold text-foreground">{content.name}</h3>
         </div>
-        <button
-          onClick={onClose}
-          aria-label={`${content.name} 설명 닫기`}
-          className="text-muted-foreground hover:text-foreground transition-colors cursor-pointer ml-2 flex-shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
-        >
-          <X size={20} />
-        </button>
+        <div className="-mr-2 -mt-1 flex flex-shrink-0">
         {onToggleFavorite && (
           <button
             onClick={() => onToggleFavorite(content)}
-            className="cursor-pointer transition-colors ml-1 flex-shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
+            className="icon-btn"
             title={isFavorite ? '내 코스에서 빼기' : '내 코스에 담기'}
             aria-label={isFavorite ? '내 코스에서 빼기' : '내 코스에 담기'}
             aria-pressed={!!isFavorite}
@@ -80,17 +81,27 @@ const ContentCard = ({ content, onClose, isFavorite, onToggleFavorite }: Content
             <Star size={18} className={isFavorite ? 'text-accent fill-accent' : 'text-muted-foreground hover:text-accent'} />
           </button>
         )}
-
+        <button
+          onClick={onClose}
+          aria-label={`${content.name} 설명 닫기`}
+          className="icon-btn"
+        >
+          <X size={20} />
+        </button>
+        </div>
       </div>
 
       <p className="text-sm text-muted-foreground mb-3 leading-relaxed">
-        {content.description}
+        <GlossaryText text={content.description} />
       </p>
 
       {/* 옛날과 오늘날 - 옛사진 */}
       {content.contentType === 'pastpresent' && content.oldImageUrl && (
         <div className="mb-3 rounded-lg overflow-hidden border">
-          <img src={content.oldImageUrl} alt={content.oldImageCaption} className="w-full h-32 object-cover" />
+          {content.imageUrl
+            ? <PhotoCompare oldUrl={content.oldImageUrl} newUrl={content.imageUrl} />
+            : <img src={content.oldImageUrl} alt={content.oldImageCaption} className="w-full h-32 object-cover" />}
+          <PhotoCredit url={content.oldImageUrl} label="옛날 사진" />
           <p className="text-xs text-center py-1.5 text-muted-foreground bg-muted/50">{content.oldImageCaption}</p>
         </div>
       )}
@@ -110,31 +121,31 @@ const ContentCard = ({ content, onClose, isFavorite, onToggleFavorite }: Content
       {/* 관련 링크 */}
       <div className="flex flex-wrap gap-2 mt-2">
         <button onClick={() => setShowRoadView(true)}
-          className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium bg-primary/10 text-primary hover:bg-primary/20 transition-colors cursor-pointer">
+          className="flex items-center gap-1 px-3 min-h-[2.75rem] rounded-lg text-xs font-medium bg-primary/10 text-primary hover:bg-primary/20 transition-colors cursor-pointer">
           <Eye size={13} />로드뷰
         </button>
         <a href={`https://map.kakao.com/link/map/${encodeURIComponent(content.name)},${content.lat},${content.lng}`} target="_blank" rel="noopener noreferrer"
-          className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium bg-muted text-muted-foreground hover:bg-muted/80 transition-colors">
+          className="flex items-center gap-1 px-3 min-h-[2.75rem] rounded-lg text-xs font-medium bg-muted text-muted-foreground hover:bg-muted/80 transition-colors">
           <MapPin size={13} />지도
         </a>
-        {content.referenceUrl && (
+        {safeUrl(content.referenceUrl) && (
           <a
-            href={content.referenceUrl}
+            href={safeUrl(content.referenceUrl)}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center gap-1.5 text-xs font-medium px-3 py-2 rounded-lg border bg-muted/30 hover:bg-muted/60 transition-colors"
+            className="flex items-center gap-1.5 text-xs font-medium px-3 min-h-[2.75rem] rounded-lg border bg-muted/30 hover:bg-muted/60 transition-colors"
             style={{ color }}
           >
             <ExternalLink size={13} />
             관련 사이트
           </a>
         )}
-        {content.youtubeUrl && (
+        {safeUrl(content.youtubeUrl) && (
           <a
-            href={content.youtubeUrl}
+            href={safeUrl(content.youtubeUrl)}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center gap-1.5 text-xs font-medium px-3 py-2 rounded-lg bg-red-500/10 text-red-600 hover:bg-red-500/20 transition-colors"
+            className="flex items-center gap-1.5 text-xs font-medium px-3 min-h-[2.75rem] rounded-lg bg-red-500/10 text-red-600 hover:bg-red-500/20 transition-colors"
           >
             <Youtube size={13} />
             영상 보기
@@ -145,20 +156,21 @@ const ContentCard = ({ content, onClose, isFavorite, onToggleFavorite }: Content
       {/* Error Report */}
       <div className="mt-2 border-t pt-2">
         {!showReport ? (
-          <button onClick={() => setShowReport(true)} className="flex items-center gap-1 text-[11px] text-muted-foreground hover:text-destructive transition-colors cursor-pointer">
+          <button onClick={() => setShowReport(true)} className="flex items-center gap-1 text-xs text-muted-foreground hover:text-destructive transition-colors cursor-pointer">
             <AlertTriangle size={12} /> 오류 제보
           </button>
         ) : (
           <div className="space-y-1.5">
-            <textarea value={reportMsg} onChange={e => setReportMsg(e.target.value)} placeholder="어떤 오류가 있나요? (예: 위치가 잘못됨, 설명이 다름)" rows={2}
+            <textarea value={reportMsg} onChange={e => setReportMsg(e.target.value)} placeholder="어떤 오류가 있나요? (예: 위치가 잘못됨, 설명이 다름)" rows={2} maxLength={1000}
               className="w-full px-2.5 py-1.5 rounded-lg border bg-background text-foreground text-xs resize-none focus:outline-none focus:ring-1 focus:ring-destructive" />
+            <p className="text-xs text-muted-foreground">이름이나 전화번호는 쓰지 마세요.</p>
             <div className="flex gap-1.5">
               <button onClick={handleReport} disabled={!reportMsg.trim() || sending}
-                className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium bg-destructive text-destructive-foreground hover:opacity-90 cursor-pointer disabled:opacity-50">
+                className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-destructive text-destructive-foreground hover:opacity-90 cursor-pointer disabled:opacity-50">
                 <Send size={11} />{sending ? '전송 중...' : '제보'}
               </button>
               <button onClick={() => { setShowReport(false); setReportMsg(''); }}
-                className="px-2.5 py-1 rounded-lg text-[11px] text-muted-foreground bg-muted hover:bg-muted/80 cursor-pointer">취소</button>
+                className="px-2.5 py-1 rounded-lg text-xs text-muted-foreground bg-muted hover:bg-muted/80 cursor-pointer">취소</button>
             </div>
           </div>
         )}

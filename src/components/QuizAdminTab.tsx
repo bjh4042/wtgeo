@@ -40,6 +40,8 @@ const QuizAdminTab = () => {
   const [uploadResult, setUploadResult] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
 
   useEffect(() => {
     loadQuizQuestions(true).then(r => setRows(r));
@@ -52,11 +54,23 @@ const QuizAdminTab = () => {
   const nextSort = useMemo(() => (filtered.length === 0 ? 1 : Math.max(...filtered.map(r => r.sort_order)) + 1), [filtered]);
 
   const handleSave = async () => {
-    if (!editing) return;
+    if (!editing || savingRef.current) return;
     if (!editing.question.trim()) { alert('문제를 입력하세요'); return; }
     if (editing.options.some(o => !o.trim())) { alert('보기를 모두 채워주세요'); return; }
     if (editing.answer < 0 || editing.answer >= editing.options.length) { alert('정답 번호가 보기 범위를 벗어났어요'); return; }
 
+    // 저장이 끝나기 전에 다시 누르면 같은 문제가 두 번 등록되므로 막는다.
+    savingRef.current = true;
+    setSaving(true);
+    try {
+      await saveEditing(editing);
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
+    }
+  };
+
+  const saveEditing = async (editing: EditDraft) => {
     const ok = editing.id
       ? await updateQuizQuestion(editing.id, {
           grade: editing.grade, question: editing.question, type: editing.type,
@@ -71,9 +85,15 @@ const QuizAdminTab = () => {
   };
 
   const handleDelete = async (row: QuizRow) => {
+    if (savingRef.current) return;
     if (!confirm(`"${row.question.slice(0, 30)}..." 문제를 삭제하시겠습니까?`)) return;
-    const ok = await deleteQuizQuestion(row.id);
-    if (!ok) alert('삭제에 실패했습니다.');
+    savingRef.current = true;
+    try {
+      const ok = await deleteQuizQuestion(row.id);
+      if (!ok) alert('삭제에 실패했습니다.');
+    } finally {
+      savingRef.current = false;
+    }
   };
 
   const startEdit = (row: QuizRow) => {
@@ -122,25 +142,46 @@ const QuizAdminTab = () => {
       const ws = wb.Sheets[wb.SheetNames[0]];
       const json = XLSX.utils.sheet_to_json<Record<string, unknown>>(ws);
       const toInsert: Omit<QuizRow, 'id'>[] = [];
+      // 이미 등록된 문제(같은 학년 + 같은 문제)는 다시 넣지 않는다. 내보낸 파일을 그대로 올려도 중복되지 않는다.
+      const seen = new Set(getCachedQuestions().map(r => `${r.grade}|${r.question.trim()}`));
+      let invalid = 0;
+      let duplicated = 0;
       for (const row of json) {
-        const grade = String(row['학년'] ?? '').trim() as '3' | '4';
-        const type = String(row['유형'] ?? 'ox').trim() as 'ox' | 'choice';
+        const grade = String(row['학년'] ?? '').replace(/학년/g, '').trim();
+        const rawType = String(row['유형'] ?? 'ox').trim().toLowerCase();
+        const type: 'ox' | 'choice' | null =
+          rawType === 'ox' || rawType === 'o/x' || rawType === 'ox퀴즈' ? 'ox'
+          : rawType === 'choice' || rawType === '선다' || rawType === '선택' || rawType === '객관식' || rawType === '4지선다' ? 'choice'
+          : null;
         const question = String(row['문제'] ?? '').trim();
-        if (!grade || !question || (grade !== '3' && grade !== '4')) continue;
+        if (!question && !grade) continue; // 빈 행
+        if (!question || (grade !== '3' && grade !== '4') || !type) { invalid++; continue; }
         const options = type === 'ox'
           ? ['O', 'X']
           : [row['보기1'], row['보기2'], row['보기3'], row['보기4']].map(v => String(v ?? '').trim()).filter(Boolean);
-        if (options.length < 2) continue;
+        if (options.length < 2) { invalid++; continue; }
         const answerNum = Number(row['정답번호'] ?? 1);
-        const answer = Math.max(0, Math.min(options.length - 1, answerNum - 1));
+        if (!Number.isInteger(answerNum) || answerNum < 1 || answerNum > options.length) { invalid++; continue; }
+        const key = `${grade}|${question}`;
+        if (seen.has(key)) { duplicated++; continue; }
+        seen.add(key);
+        const order = Number(row['순서']);
         toInsert.push({
-          grade, question, type, options, answer,
+          grade, question, type, options, answer: answerNum - 1,
           explanation: String(row['해설'] ?? '').trim(),
-          sort_order: Number(row['순서'] ?? toInsert.length + 1),
+          sort_order: Number.isFinite(order) ? order : toInsert.length + 1,
         });
       }
-      const inserted = await bulkInsertQuizQuestions(toInsert);
-      setUploadResult(`✅ ${inserted}개 문제가 추가되었습니다.`);
+      const notes = [
+        duplicated > 0 ? `이미 있는 문제 ${duplicated}개 제외` : '',
+        invalid > 0 ? `형식 오류 ${invalid}행 제외(학년 3·4, 유형 ox·choice, 정답번호 확인)` : '',
+      ].filter(Boolean).join(', ');
+      if (toInsert.length === 0) {
+        setUploadResult(`⚠️ 추가할 문제가 없습니다.${notes ? ` (${notes})` : ''}`);
+      } else {
+        const inserted = await bulkInsertQuizQuestions(toInsert);
+        setUploadResult(`✅ ${inserted}개 문제가 추가되었습니다.${notes ? ` (${notes})` : ''}`);
+      }
     } catch (err) {
       console.error(err);
       setUploadResult('❌ 파일 처리 중 오류가 발생했습니다.');
@@ -217,7 +258,7 @@ const QuizAdminTab = () => {
           <input type="number" value={editing.sort_order} onChange={e => setEditing({ ...editing, sort_order: Number(e.target.value) || 0 })} className={inputClass} />
         </div>
 
-        <button onClick={handleSave} className="w-full flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-primary text-primary-foreground font-medium text-sm hover:opacity-90 cursor-pointer">
+        <button onClick={handleSave} disabled={saving} className="w-full flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-primary text-primary-foreground font-medium text-sm hover:opacity-90 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
           <Save size={14} /> 저장
         </button>
       </div>

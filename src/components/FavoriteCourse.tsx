@@ -117,7 +117,7 @@ const FavoriteCourse = ({ onClose, onPlaceSelect, onContentSelect, favorites, re
                   >
                     <MapPin size={12} className="inline mr-1 text-muted-foreground" />
                     {name}
-                    {!available && <span className="ml-1 text-[10px] text-muted-foreground">(정보 없음)</span>}
+                    {!available && <span className="ml-1 text-xs text-muted-foreground">(정보 없음)</span>}
                   </button>
                   {/* Controls stay mounted and visible so touch users can reach them,
                       and their positions never shift while reordering. */}

@@ -1,6 +1,6 @@
 // 장소 추가 신청 접수 — 서버 측 검증 후 service role 로 저장한다.
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { containsBlockedWord, containsExecutableString } from "../_shared/contentFilter.ts";
+import { containsBlockedWord, containsExecutableString, containsPersonalInfo, PERSONAL_INFO_MESSAGE } from "../_shared/contentFilter.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -49,6 +49,7 @@ Deno.serve(async (req) => {
 
     for (const v of [name, address, phone, description]) {
       if (!v) continue;
+      if (containsPersonalInfo(v)) return json({ error: PERSONAL_INFO_MESSAGE }, 400);
       if (containsExecutableString(v) || containsBlockedWord(v)) {
         return json(
           { error: "사용하기 어려운 표현이 포함되어 있어요. 다른 표현으로 바꿔 주세요." },

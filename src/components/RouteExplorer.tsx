@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect, useRef } from 'react';
+import { escapeHtml } from '@/lib/safeHtml';
 import { Place, PlaceCategory, categoryIcons, categoryColors, categoryLabels, getDistance, getEstimatedTime } from '@/data/places';
 import { School } from '@/data/schools';
 import { getMergedPlacesByGrade } from '@/data/dataManager';
@@ -50,6 +51,8 @@ const RouteExplorer = ({ grade, school, onClose, onPlaceSelect }: RouteExplorerP
 
   const removePlace = (index: number) => {
     setRoutePlaces(prev => prev.filter((_, i) => i !== index));
+    // 마지막 장소를 지우면 지도도 함께 닫는다. (이전 경로가 그대로 남지 않도록)
+    if (routePlaces.length <= 1) setShowInAppMap(false);
   };
 
   const movePlace = (index: number, direction: -1 | 1) => {
@@ -122,7 +125,7 @@ const RouteExplorer = ({ grade, school, onClose, onPlaceSelect }: RouteExplorerP
       el.innerHTML = `
         <div style="display:flex;flex-direction:column;align-items:center;">
           <div style="background:${bg};color:white;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:bold;border:2px solid white;box-shadow:0 2px 4px rgba(0,0,0,0.3);">${label}</div>
-          <div style="background:white;border:1px solid ${bg};color:#333;padding:1px 6px;border-radius:8px;font-size:10px;font-weight:bold;margin-top:2px;white-space:nowrap;box-shadow:0 1px 2px rgba(0,0,0,0.2);">${p.name}</div>
+          <div style="background:white;border:1px solid ${bg};color:#333;padding:1px 6px;border-radius:8px;font-size:10px;font-weight:bold;margin-top:2px;white-space:nowrap;box-shadow:0 1px 2px rgba(0,0,0,0.2);">${escapeHtml(p.name)}</div>
         </div>
       `;
       new window.kakao.maps.CustomOverlay({
@@ -322,7 +325,7 @@ const RouteExplorer = ({ grade, school, onClose, onPlaceSelect }: RouteExplorerP
               <div className="flex gap-1 flex-wrap mb-2">
                 <button
                   onClick={() => setSelectedCategory('all')}
-                  className="px-2 py-1 rounded-full text-[10px] font-bold cursor-pointer transition-colors"
+                  className="px-2 py-1 rounded-full text-xs font-bold cursor-pointer transition-colors"
                   style={{
                     backgroundColor: selectedCategory === 'all' ? 'hsl(var(--primary))' : 'hsl(var(--muted))',
                     color: selectedCategory === 'all' ? 'hsl(var(--primary-foreground))' : 'hsl(var(--muted-foreground))',
@@ -334,7 +337,7 @@ const RouteExplorer = ({ grade, school, onClose, onPlaceSelect }: RouteExplorerP
                   <button
                     key={cat}
                     onClick={() => setSelectedCategory(cat)}
-                    className="px-2 py-1 rounded-full text-[10px] font-bold cursor-pointer transition-colors"
+                    className="px-2 py-1 rounded-full text-xs font-bold cursor-pointer transition-colors"
                     style={{
                       backgroundColor: selectedCategory === cat ? categoryColors[cat] : categoryColors[cat] + '20',
                       color: selectedCategory === cat ? 'white' : categoryColors[cat],
@@ -348,7 +351,7 @@ const RouteExplorer = ({ grade, school, onClose, onPlaceSelect }: RouteExplorerP
               <input value={searchTerm} onChange={e => setSearchTerm(e.target.value)} placeholder="장소 검색..."
                 className="w-full px-3 py-2 rounded-lg border bg-background text-foreground text-sm mb-2 focus:outline-none focus:ring-2 focus:ring-primary" />
 
-              <div className="text-[10px] text-muted-foreground mb-1">총 {filteredPlaces.length}개 장소</div>
+              <div className="text-xs text-muted-foreground mb-1">총 {filteredPlaces.length}개 장소</div>
 
               <div className="max-h-40 overflow-auto space-y-1">
                 {filteredPlaces.length === 0 ? (
@@ -392,7 +395,7 @@ const RouteExplorer = ({ grade, school, onClose, onPlaceSelect }: RouteExplorerP
           {showInAppMap && (
             <div className="flex-1 p-3 md:p-4 bg-muted/20">
               <div ref={mapRef} className="w-full h-[55vh] md:h-[78vh] rounded-xl border overflow-hidden" />
-              <p className="text-[10px] text-muted-foreground mt-1.5 text-center">🟢 출발 학교 · 🔢 경로 순서 · 구간별 색상 선이 실제 도로 경로입니다</p>
+              <p className="text-xs text-muted-foreground mt-1.5 text-center">🟢 출발 학교 · 🔢 경로 순서 · 구간별 색상 선이 실제 도로 경로입니다</p>
             </div>
           )}
         </div>

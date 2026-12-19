@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { X, ExternalLink, MapPin, ChevronDown, ChevronRight, Loader2, ArrowLeft } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useModalBehavior } from '@/hooks/useModalBehavior';
@@ -142,11 +142,16 @@ const PlaceNameOrigins = ({ onClose }: PlaceNameOriginsProps) => {
   useModalBehavior(onClose);
 
 
+  // 가장 마지막에 누른 항목의 응답만 화면에 반영한다.
+  const requestSeq = useRef(0);
+
   const handleEntryClick = async (entry: OriginEntry) => {
+    const seq = ++requestSeq.current;
     setDetailView(entry);
 
     if (contentCache[entry.menuCd]) {
       setDetailContent(contentCache[entry.menuCd]);
+      setLoading(false);
       return;
     }
 
@@ -157,14 +162,17 @@ const PlaceNameOrigins = ({ onClose }: PlaceNameOriginsProps) => {
         body: { menuCd: entry.menuCd },
       });
       if (error) throw error;
-      const text = data?.content || '내용을 불러올 수 없습니다.';
-      setDetailContent(text);
-      setContentCache(prev => ({ ...prev, [entry.menuCd]: text }));
+      const text = typeof data?.content === 'string' ? data.content.trim() : '';
+      // 받아 온 내용만 기억한다. (실패 문구를 기억하면 다시 시도할 수 없다)
+      if (text) setContentCache(prev => ({ ...prev, [entry.menuCd]: text }));
+      if (seq !== requestSeq.current) return;
+      setDetailContent(text || '내용을 불러올 수 없습니다. 아래 링크에서 직접 확인해주세요.');
     } catch (e) {
       console.error('Failed to fetch place origin:', e);
+      if (seq !== requestSeq.current) return;
       setDetailContent('내용을 불러오는 데 실패했습니다. 아래 링크에서 직접 확인해주세요.');
     } finally {
-      setLoading(false);
+      if (seq === requestSeq.current) setLoading(false);
     }
   };
 

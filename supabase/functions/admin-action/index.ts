@@ -19,6 +19,26 @@ const ALLOWED_TABLES = new Set([
   "place_requests",
 ]);
 
+// ── 비밀번호 시도 제한 ────────────────────────────────────
+// 같은 주소에서 10분 안에 10번 틀리면 잠시 막는다. 막힌 동안에는 맞는 비밀번호도 받지 않는다.
+// 함수 인스턴스 메모리에만 두므로 인스턴스가 여러 개면 그만큼 느슨해진다. 긴 비밀번호를 대신하지는 못한다.
+const FAIL_WINDOW_MS = 10 * 60_000;
+const MAX_FAILS = 10;
+const fails = new Map<string, number[]>();
+
+function clientKey(req: Request): string {
+  const fwd = req.headers.get("x-forwarded-for") ?? "";
+  return fwd.split(",")[0].trim() || "unknown";
+}
+
+function recentFails(key: string): number[] {
+  const now = Date.now();
+  const recent = (fails.get(key) ?? []).filter((t) => now - t < FAIL_WINDOW_MS);
+  if (recent.length) fails.set(key, recent);
+  else fails.delete(key);
+  return recent;
+}
+
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
@@ -57,9 +77,15 @@ Deno.serve(async (req) => {
 
     const expected = Deno.env.get("ADMIN_PASSWORD");
     if (!expected) return json({ error: "Admin password not configured" }, 500);
+    const key = clientKey(req);
+    const recent = recentFails(key);
+    if (recent.length >= MAX_FAILS) return json({ error: "Too many attempts" }, 429);
     if (typeof password !== "string" || password !== expected) {
+      if (fails.size > 5000) for (const k of [...fails.keys()]) recentFails(k);
+      fails.set(key, [...recent, Date.now()]);
       return json({ error: "Unauthorized" }, 401);
     }
+    fails.delete(key);
 
     const admin = createClient(
       Deno.env.get("SUPABASE_URL")!,

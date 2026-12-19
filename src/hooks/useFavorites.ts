@@ -1,6 +1,7 @@
 import { useState, useCallback, useEffect } from 'react';
 import { Place } from '@/data/places';
 import { MapContent } from '@/data/content';
+import { RECORDS_RESET_EVENT } from '@/lib/studentStore';
 
 const FAVORITES_KEY = 'geoje-favorites';
 const COURSE_NAME_KEY = 'geoje-course-name';
@@ -43,6 +44,12 @@ export function useFavorites() {
   useEffect(() => {
     try { localStorage.setItem(COURSE_NAME_KEY, courseName); } catch { /* ignore */ }
   }, [courseName]);
+
+  useEffect(() => {
+    const reset = () => { setFavorites([]); setCourseName('나의 탐험 코스'); };
+    window.addEventListener(RECORDS_RESET_EVENT, reset);
+    return () => window.removeEventListener(RECORDS_RESET_EVENT, reset);
+  }, []);
 
 
   const isFavorite = useCallback((id: string) => {

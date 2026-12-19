@@ -15,6 +15,7 @@ export async function loadDetailedBoundaries(): Promise<void> {
 import { supabase } from '@/integrations/supabase/client';
 import { adminApi } from '@/lib/adminApi';
 import { getAppImageUrl } from "@/lib/imageUrl";
+import { CITY_STATS, PROVINCE_STATS, STATS_UPDATED_AT } from './gyeongnamStats';
 
 export interface GyeongnamCity {
   id: string;
@@ -60,8 +61,10 @@ export async function loadGyeongnamEditsFromCloud(): Promise<void> {
         if (row.mascot_image_url) edit.mascotImageUrl = getAppImageUrl(row.mascot_image_url);
         if (row.name) edit.name = row.name;
         if (row.name_hanja) edit.nameHanja = row.name_hanja;
-        if (row.population != null) edit.population = row.population;
-        if (row.area != null) edit.area = Number(row.area);
+        // 통계를 갱신하기 전에 저장된 인구·면적은 옛 수치이므로 쓰지 않는다. (이후에 저장한 값은 그대로 적용)
+        const statsAreCurrent = !!row.updated_at && Date.parse(row.updated_at) >= Date.parse(STATS_UPDATED_AT);
+        if (statsAreCurrent && row.population != null) edit.population = row.population;
+        if (statsAreCurrent && row.area != null) edit.area = Number(row.area);
         if (row.mascot) edit.mascot = row.mascot;
         if (row.mascot_emoji) edit.mascotEmoji = row.mascot_emoji;
         if (row.official_site) edit.officialSite = row.official_site;
@@ -79,7 +82,13 @@ export async function loadGyeongnamEditsFromCloud(): Promise<void> {
     // Fallback to localStorage
     try {
       const saved = localStorage.getItem('geoje-gyeongnam-edits');
-      if (saved) cloudEditsCache = JSON.parse(saved);
+      if (saved) {
+        const parsed = JSON.parse(saved) as Record<string, Partial<GyeongnamCity>>;
+        // 기기에 남은 값은 저장 시각을 알 수 없으므로 인구·면적은 최신 통계를 쓴다.
+        cloudEditsCache = Object.fromEntries(
+          Object.entries(parsed).map(([id, { population: _p, area: _a, ...rest }]) => [id, rest]),
+        );
+      }
     } catch {}
     cloudEditsLoaded = true;
   }
@@ -388,6 +397,11 @@ const defaultGyeongnamCities: GyeongnamCity[] = [
 
 // 시군별 상세 정보 (자연환경/특산물·산업/문화유산·축제)
 const CITY_DETAILS: Record<string, GyeongnamCity['details']> = {
+  gyeongnam: {
+    nature: '서쪽에는 지리산, 북쪽에는 가야산과 덕유산 같은 높은 산이 있고, 동쪽에는 낙동강이 흐릅니다. 남쪽은 남해와 맞닿아 있어 크고 작은 섬이 많습니다.',
+    industry: '창원의 기계, 거제의 조선(배 만들기), 사천의 항공우주 산업이 발달했습니다. 바닷가에서는 굴과 멸치를, 들과 산에서는 단감, 딸기, 사과, 마늘 등을 많이 생산합니다.',
+    culture: '합천 해인사 장경판전, 양산 통도사, 함양 남계서원이 유네스코 세계유산입니다. 김해, 함안, 창녕, 고성, 합천의 가야고분군도 세계유산입니다.',
+  },
   changwon: {
     nature: '남쪽으로는 파도가 잔잔한 마산만과 진해만이 있고, 도시 주변을 불모산과 무학산 같은 높은 산들이 병풍처럼 둘러싸고 있어 아늑한 지형입니다.',
     industry: '전국에서 가장 많이 생산되는 달콤하고 아삭한 단감이 유명합니다. 로봇, 기계, 자동차 부품을 만드는 아주 큰 공장들이 모여 있는 공업 도시입니다.',
@@ -486,7 +500,9 @@ export function getGyeongnamCities(): GyeongnamCity[] {
     const edit = cloudEditsCache[city.id];
     const boundary = detailedBoundariesCache?.[city.id] || city.boundary;
     const baseDetails = CITY_DETAILS[city.id];
-    const merged = edit ? { ...city, ...edit } as GyeongnamCity : { ...city };
+    const stats = city.id === 'gyeongnam' ? PROVINCE_STATS : CITY_STATS[city.id];
+    const base = stats ? { ...city, population: stats.population, area: stats.area } : city;
+    const merged = edit ? { ...base, ...edit } as GyeongnamCity : { ...base };
     if (!edit?.boundary && boundary) {
       merged.boundary = boundary;
     }

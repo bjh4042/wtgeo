@@ -2,23 +2,25 @@ import { useEffect, useRef, useState } from "react";
 import { MessageCircle, X, Send, Loader2 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import { askChatbot, SUGGESTED_QUESTIONS, type ChatTurn } from "@/lib/chatbotService";
-import { containsBlockedWord, BLOCKED_WORD_MESSAGE_CHAT } from "@/lib/contentFilter";
+import { containsBlockedWord, containsPersonalInfo, BLOCKED_WORD_MESSAGE_CHAT, PERSONAL_INFO_MESSAGE } from "@/lib/contentFilter";
 import { findSchoolInfo, getSchoolFacts } from "@/data/schoolQA";
 import {
   findGeojePopulation,
   findGyeongnamPopulation,
-  hasPopulationIntent,
+  hasPopulationIntent, isPopulationRankingQuestion, findGyeongnamUnits,
   getGeojeRegionNames,
   getGyeongnamRegionNames,
 } from "@/data/populationQA";
+import { UNIT_STATS_DATE } from "@/data/gyeongnamStats";
 
 interface ChatBotProps {
+  cardOpen?: boolean;
   grade: 3 | 4;
 }
 
 type UITurn = ChatTurn & { followups?: string[] };
 
-const ChatBot = ({ grade }: ChatBotProps) => {
+const ChatBot = ({ grade, cardOpen }: ChatBotProps) => {
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<UITurn[]>([]);
   const [input, setInput] = useState("");
@@ -49,6 +51,11 @@ const ChatBot = ({ grade }: ChatBotProps) => {
     setError(null);
     if (q.length > 500) {
       setError("질문이 너무 길어요. 조금 짧게 적어 주세요.");
+      return;
+    }
+    // 질문은 외부 AI 로 넘어간다. 연락처가 들어 있으면 보내지도, 대화에 남기지도 않는다.
+    if (containsPersonalInfo(q)) {
+      setError(PERSONAL_INFO_MESSAGE);
       return;
     }
     if (containsBlockedWord(q)) {
@@ -106,6 +113,26 @@ const ChatBot = ({ grade }: ChatBotProps) => {
     }
 
     // 인구 직답: "인구/몇 명/사람" + 지역명 매칭 시 즉시 응답
+    const units = grade === 4 ? findGyeongnamUnits(q) : [];
+    if (units.length > 0) {
+      const lines = units.map(
+        ({ city, unit }) => `- **${city} ${unit.gu ? `${unit.gu} ` : ""}${unit.name}**: ${unit.population.toLocaleString("ko-KR")}명 (면적 ${unit.area}km²)`,
+      );
+      const intro = units.length > 1 ? "📊 이름이 같거나 함께 물어본 곳을 모두 알려 줄게!" : "📊 인구를 알려 줄게!";
+      setMessages([
+        ...next,
+        {
+          role: "assistant",
+          content: `${intro}\n\n${lines.join("\n")}\n\n${UNIT_STATS_DATE} 기준이야.`,
+          followups: [
+            `${units[0].city} 인구 알려줘`,
+            `${units[0].city}의 대표 관광지는 뭐야?`,
+            `${units[0].city}의 특산물이 뭐야?`,
+          ],
+        },
+      ]);
+      return;
+    }
     const gnPop = grade === 4 ? findGyeongnamPopulation(q) : null;
     if (gnPop) {
       const answer =
@@ -145,7 +172,7 @@ const ChatBot = ({ grade }: ChatBotProps) => {
     }
 
     // 인구 의도는 있는데 지역이 특정되지 않았을 때 → 되묻기(fallback)
-    if (hasPopulationIntent(q)) {
+    if (hasPopulationIntent(q) && !isPopulationRankingQuestion(q)) {
       if (grade === 4) {
         const names = getGyeongnamRegionNames();
         const sample = names.slice(0, 6).join(", ");
@@ -202,6 +229,8 @@ const ChatBot = ({ grade }: ChatBotProps) => {
   };
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    // 한글 조합 중의 Enter 는 글자 확정용이므로 전송하지 않는다. (마지막 글자가 깨지거나 두 번 전송되는 문제 방지)
+    if (e.nativeEvent.isComposing || e.keyCode === 229) return;
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
       send(input);
@@ -214,7 +243,7 @@ const ChatBot = ({ grade }: ChatBotProps) => {
       {!open && (
         <button
           onClick={() => setOpen(true)}
-          className="fixed bottom-16 md:bottom-6 left-3 md:left-6 z-40 w-12 h-12 md:w-14 md:h-14 rounded-full bg-primary text-primary-foreground shadow-lg flex items-center justify-center hover:opacity-90 active:scale-95 transition"
+          className={`${cardOpen ? 'hidden md:flex' : 'flex'} fixed bottom-20 md:bottom-4 left-3 md:left-auto md:right-4 z-30 w-14 h-14 rounded-full bg-primary text-primary-foreground shadow-lg items-center justify-center hover:opacity-90 active:scale-95 transition`}
           title="탐험대 챗봇"
           aria-label="챗봇 열기"
         >
@@ -225,7 +254,7 @@ const ChatBot = ({ grade }: ChatBotProps) => {
       {/* Chat panel */}
       {open && (
         <div
-          className="fixed inset-0 md:inset-auto md:bottom-6 md:left-6 z-[60] md:w-[380px] md:h-[560px] bg-card md:rounded-2xl shadow-2xl border flex flex-col animate-scale-in"
+          className="fixed inset-0 md:inset-auto md:bottom-4 md:right-4 z-[60] md:w-[380px] md:h-[560px] bg-card md:rounded-2xl shadow-2xl border flex flex-col animate-scale-in"
           role="dialog"
           aria-label="탐험대 챗봇"
         >
@@ -235,7 +264,7 @@ const ChatBot = ({ grade }: ChatBotProps) => {
               <MessageCircle size={18} />
               <div>
                 <div className="text-sm font-bold">탐험대 챗봇</div>
-                <div className="text-[11px] opacity-80">{scope} 정보만 답해요 · {grade}학년</div>
+                <div className="text-xs opacity-80">{scope} 정보만 답해요 · {grade}학년</div>
               </div>
             </div>
             <button
@@ -305,7 +334,7 @@ const ChatBot = ({ grade }: ChatBotProps) => {
                 : SUGGESTED_QUESTIONS[grade].slice(0, 3);
             return (
               <div className="border-t bg-muted/30 px-3 py-2">
-                <p className="text-[11px] font-semibold text-muted-foreground mb-1.5">
+                <p className="text-xs font-semibold text-muted-foreground mb-1.5">
                   💡 질문 가이드 {lastAssistant ? "· 방금 대화와 관련된 추천" : ""}
                 </p>
                 <div className="space-y-1">
@@ -324,8 +353,9 @@ const ChatBot = ({ grade }: ChatBotProps) => {
             );
           })()}
 
+          <p className="border-t px-3 pt-2 text-xs text-muted-foreground">질문은 AI 회사로 보내져요. 이름이나 전화번호는 쓰지 마세요.</p>
           {/* Composer */}
-          <form onSubmit={onSubmit} className="border-t p-2 flex items-end gap-2 md:rounded-b-2xl">
+          <form onSubmit={onSubmit} className="p-2 flex items-end gap-2 md:rounded-b-2xl">
             <textarea
               ref={inputRef}
               value={input}

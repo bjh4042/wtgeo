@@ -5,10 +5,10 @@ const Compass = () => {
   const [visible, setVisible] = useState(true);
 
   return (
-    <div className="absolute top-12 right-2 md:top-14 md:right-2 z-20 flex flex-col items-end gap-1">
+    <div className="absolute top-14 right-2 md:top-16 z-20 flex flex-col items-end gap-1">
       <button
         onClick={() => setVisible((v) => !v)}
-        className="flex items-center gap-1 px-2 py-1 rounded-lg bg-card/90 backdrop-blur-sm border shadow-md text-[10px] md:text-xs font-bold text-foreground hover:bg-card transition-colors cursor-pointer"
+        className="flex items-center gap-1 px-3 min-h-[2.75rem] rounded-lg bg-card/95 backdrop-blur-sm border shadow-md text-xs md:text-xs font-bold text-foreground hover:bg-card transition-colors cursor-pointer"
         title={visible ? '방위표 숨기기' : '방위표 표시하기'}
         aria-label={visible ? '방위표 숨기기' : '방위표 표시하기'}
       >
@@ -70,19 +70,19 @@ const Compass = () => {
 
           {/* 한글 방위 라벨 - 4방위만 */}
           {/* 북 */}
-          <span className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-2 text-[11px] md:text-base font-black text-destructive leading-none drop-shadow">
+          <span className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-2 text-xs md:text-base font-black text-destructive leading-none drop-shadow">
             북
           </span>
           {/* 남 */}
-          <span className="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-2 text-[11px] md:text-base font-black text-foreground leading-none drop-shadow">
+          <span className="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-2 text-xs md:text-base font-black text-foreground leading-none drop-shadow">
             남
           </span>
           {/* 서 */}
-          <span className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-2 text-[11px] md:text-base font-black text-foreground leading-none drop-shadow">
+          <span className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-2 text-xs md:text-base font-black text-foreground leading-none drop-shadow">
             서
           </span>
           {/* 동 */}
-          <span className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-2 text-[11px] md:text-base font-black text-foreground leading-none drop-shadow">
+          <span className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-2 text-xs md:text-base font-black text-foreground leading-none drop-shadow">
             동
           </span>
         </div>

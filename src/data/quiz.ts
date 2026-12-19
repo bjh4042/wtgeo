@@ -26,11 +26,11 @@ export const quizQuestions: QuizQuestion[] = [
   },
   {
     id: 3,
-    question: '거제시의 최고봉은 노자산이다.',
+    question: '거제시에서 가장 높은 산은 노자산이다.',
     type: 'ox',
     options: ['O', 'X'],
     answer: 1,
-    explanation: '거제시의 최고봉은 계룡산(566m)입니다. 노자산은 565m로 두 번째입니다.',
+    explanation: '거제시에서 가장 높은 산은 가라산(585m)입니다. 노자산은 565m입니다.',
   },
   {
     id: 4,
@@ -130,11 +130,11 @@ export const quizQuestions: QuizQuestion[] = [
   },
   {
     id: 16,
-    question: '조선시대 거제현의 관아 건물인 기성관은 현재 어떤 문화재로 지정되어 있나요?',
+    question: '조선시대 거제현의 관아 건물인 기성관은 현재 어떤 국가유산으로 지정되어 있나요?',
     type: 'choice',
-    options: ['국보', '보물', '경상남도 유형문화재', '사적'],
-    answer: 2,
-    explanation: '거제 기성관은 경상남도 유형문화재 제81호로 지정되어 있습니다.',
+    options: ['국보', '보물', '경상남도 유형문화유산', '사적'],
+    answer: 1,
+    explanation: '거제 기성관은 나라에서 지정한 보물입니다.',
   },
   {
     id: 17,

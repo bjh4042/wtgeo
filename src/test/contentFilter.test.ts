@@ -34,4 +34,22 @@ describe("contentFilter", () => {
     const passed = bad.filter((b) => !containsBlockedWord(b));
     expect(passed).toEqual([]);
   });
+
+  it("띄어 쓴 정상 문장을 욕설로 잘못 판정하지 않는다", () => {
+    const ok = [
+      "거제시 발전 과정을 알려줘",
+      "창원시 발표 자료",
+      "도시발전이 뭐야?",
+      "전염병 예방 방법",
+      "새끼 고양이가 귀여워",
+      "번개 소리가 무서워",
+      "거제시 발달한 산업은?",
+    ];
+    expect(ok.filter((s) => containsBlockedWord(s))).toEqual([]);
+  });
+
+  it("띄어 쓰거나 붙여 쓴 욕설은 계속 차단한다", () => {
+    const bad = ["시 발 놈아", "씨 발 진짜", "이 개새끼야", "야 이 새끼야", "병.신", "f u c k"];
+    expect(bad.filter((b) => !containsBlockedWord(b))).toEqual([]);
+  });
 });

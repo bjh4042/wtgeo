@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useRef, useState, useCallback, ReactNode } from 'react';
+import { escapeHtml } from '@/lib/safeHtml';
 import { Place, PlaceCategory, PublicSubCategory, categoryColors, categoryIcons, publicSubCategoryColors } from '@/data/places';
 import { MapContent, ContentCategory, contentCategoryColors, contentCategoryIcons } from '@/data/content';
 import { getMergedPlacesByGrade, getMergedContentByCategory, getMergedSchools } from '@/data/dataManager';
@@ -27,7 +28,14 @@ interface KakaoMapProps {
   isZooming?: boolean;
   visiblePlaceIds?: Set<string> | null;
   focusLocation?: { lat: number; lng: number; key: string } | null;
+  /** 내 마음 지도에서 고른 곳 */
+  stickers?: { id: string; name: string; emoji: string; lat: number; lng: number }[];
+  /** 지도를 불러오지 못했을 때 대신 보여 줄 내용 */
+  fallback?: ReactNode;
 }
+
+type MapKind = 'road' | 'satellite' | 'terrain';
+const MAP_KINDS: { id: MapKind; label: string }[] = [{ id: 'road', label: '일반' }, { id: 'satellite', label: '위성' }, { id: 'terrain', label: '지형' }];
 
 const KAKAO_API_KEY = (import.meta.env.VITE_KAKAO_API_KEY as string) || 'e59d21f6d3e29ccff958317c0b44fcbb';
 
@@ -83,16 +91,20 @@ function getZoomMessage(stageIndex: number, district: string): string {
   }
 }
 
-const KakaoMap = ({ school, grade, selectedPlace, onPlaceSelect, selectedContent, onContentSelect, activeCategories, activePlaceCategories, activePublicSubCategories, zoomIn, onZoomComplete, isZooming, visiblePlaceIds, focusLocation }: KakaoMapProps) => {
+const KakaoMap = ({ school, grade, selectedPlace, onPlaceSelect, selectedContent, onContentSelect, activeCategories, activePlaceCategories, activePublicSubCategories, zoomIn, onZoomComplete, isZooming, visiblePlaceIds, focusLocation, stickers, fallback }: KakaoMapProps) => {
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstance = useRef<any>(null);
   const overlaysRef = useRef<any[]>([]);
-  const scaleRef = useRef<HTMLDivElement>(null);
+  const [markerCount, setMarkerCount] = useState(0);
+  // 축척 글자는 상태로 관리한다. (DOM 에 직접 쓰면 표시 영역이 다시 만들어질 때 '축척: ...' 으로 되돌아간다)
+  const [scaleText, setScaleText] = useState('축척: ...');
   const zoomTimeoutsRef = useRef<number[]>([]);
   const zoomRunIdRef = useRef(0);
   const [isLoaded, setIsLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [zoomMessage, setZoomMessage] = useState<string | null>(null);
+  const [mapKind, setMapKind] = useState<MapKind>('road');
+  const [showStickers, setShowStickers] = useState(true);
 
   const clearZoomTimeouts = useCallback(() => {
     zoomTimeoutsRef.current.forEach((timeoutId) => window.clearTimeout(timeoutId));
@@ -127,14 +139,14 @@ const KakaoMap = ({ school, grade, selectedPlace, onPlaceSelect, selectedContent
 
 
   const updateScale = useCallback(() => {
-    if (!mapInstance.current || !scaleRef.current) return;
+    if (!mapInstance.current) return;
     const level = mapInstance.current.getLevel();
     const scaleMap: Record<number, string> = {
       1: '20m', 2: '30m', 3: '50m', 4: '100m', 5: '250m',
       6: '500m', 7: '1km', 8: '2km', 9: '4km', 10: '8km',
       11: '16km', 12: '32km', 13: '64km', 14: '128km',
     };
-    scaleRef.current.textContent = `축척: ${scaleMap[level] || `레벨 ${level}`}`;
+    setScaleText(`축척: ${scaleMap[level] || `레벨 ${level}`}`);
   }, []);
 
   const handleZoomIn = useCallback(() => {
@@ -170,7 +182,7 @@ const KakaoMap = ({ school, grade, selectedPlace, onPlaceSelect, selectedContent
 
     const schoolMarker = new window.kakao.maps.Marker({ position: center, map: currentMap });
     const schoolInfo = new window.kakao.maps.InfoWindow({
-      content: `<div style="padding:8px 12px;font-size:13px;font-weight:bold;white-space:nowrap;">🏫 ${school.name}</div>`,
+      content: `<div style="padding:0.5rem 0.75rem;font-size:1rem;font-weight:bold;white-space:nowrap;">🏫 ${escapeHtml(school.name)}</div>`,
     });
     schoolInfo.open(currentMap, schoolMarker);
 
@@ -311,15 +323,15 @@ const KakaoMap = ({ school, grade, selectedPlace, onPlaceSelect, selectedContent
         const el = document.createElement('div');
         el.innerHTML = `<div style="
           background:${color};color:white;
-          padding:${isSelected ? '6px 14px' : '4px 10px'};
-          border-radius:20px;font-size:${isSelected ? '13px' : '11px'};font-weight:600;
+          padding:${isSelected ? '0.5rem 0.9rem' : '0.4rem 0.75rem'};
+          border-radius:20px;font-size:${isSelected ? '1rem' : '0.875rem'};font-weight:600;
           white-space:nowrap;cursor:pointer;
           box-shadow:${isSelected ? `0 4px 16px ${color}80` : '0 2px 8px rgba(0,0,0,0.2)'};
           transform:translateX(-50%) ${isSelected ? 'scale(1.15)' : 'scale(1)'};
           transition:all 0.3s cubic-bezier(0.34,1.56,0.64,1);
           border:${isSelected ? '2px solid white' : 'none'};
           z-index:${isSelected ? '100' : '1'};
-        ">${icon} ${place.name}</div>`;
+        ">${icon} ${escapeHtml(place.name)}</div>`;
 
         const overlay = new window.kakao.maps.CustomOverlay({
           position, content: el, yAnchor: 1.3,
@@ -344,12 +356,12 @@ const KakaoMap = ({ school, grade, selectedPlace, onPlaceSelect, selectedContent
           const el = document.createElement('div');
           el.innerHTML = `<div style="
             background:${eduColor};color:white;
-            padding:4px 10px;border-radius:20px;font-size:11px;font-weight:600;
+            padding:0.4rem 0.75rem;border-radius:20px;font-size:0.875rem;font-weight:600;
             white-space:nowrap;cursor:pointer;
             box-shadow:0 2px 8px rgba(0,0,0,0.2);
             transform:translateX(-50%);
             transition:all 0.3s cubic-bezier(0.34,1.56,0.64,1);
-          ">🏫 ${s.name}</div>`;
+          ">🏫 ${escapeHtml(s.name)}</div>`;
           const overlay = new window.kakao.maps.CustomOverlay({
             position, content: el, yAnchor: 1.3, zIndex: 1, map: mapInstance.current,
           });
@@ -374,15 +386,15 @@ const KakaoMap = ({ school, grade, selectedPlace, onPlaceSelect, selectedContent
         const el = document.createElement('div');
         el.innerHTML = `<div style="
           background:${color};color:white;
-          padding:${isSelected ? '6px 14px' : '4px 10px'};
-          border-radius:20px;font-size:${isSelected ? '13px' : '11px'};font-weight:600;
+          padding:${isSelected ? '0.5rem 0.9rem' : '0.4rem 0.75rem'};
+          border-radius:20px;font-size:${isSelected ? '1rem' : '0.875rem'};font-weight:600;
           white-space:nowrap;cursor:pointer;
           box-shadow:${isSelected ? `0 4px 16px ${color}80` : '0 2px 8px rgba(0,0,0,0.2)'};
           transform:translateX(-50%) ${isSelected ? 'scale(1.15)' : 'scale(1)'};
           transition:all 0.3s cubic-bezier(0.34,1.56,0.64,1);
           border:${isSelected ? '2px solid white' : 'none'};
           z-index:${isSelected ? '100' : '1'};
-        ">${item.icon || catIcon} ${item.name}</div>`;
+        ">${escapeHtml(item.icon || catIcon)} ${escapeHtml(item.name)}</div>`;
 
         const overlay = new window.kakao.maps.CustomOverlay({
           position, content: el, yAnchor: 1.3,
@@ -392,7 +404,25 @@ const KakaoMap = ({ school, grade, selectedPlace, onPlaceSelect, selectedContent
         overlaysRef.current.push(overlay);
       });
     });
+    setMarkerCount(overlaysRef.current.length);
   }, [isLoaded, grade, activeCategories, activePlaceCategories, activePublicSubCategories, selectedPlace, selectedContent, onPlaceSelect, onContentSelect, visiblePlaceIds, isZooming]);
+
+  /** 표시한 곳이 모두 보이도록 지도를 넓힌다. */
+  const fitMarkers = useCallback(() => {
+    if (!mapInstance.current || overlaysRef.current.length === 0) return;
+    const bounds = new window.kakao.maps.LatLngBounds();
+    overlaysRef.current.forEach((o) => bounds.extend(o.getPosition()));
+    mapInstance.current.setBounds(bounds, 70, 70, 70, 70);
+  }, []);
+
+  // 분류를 켰는데 지금 화면에 하나도 없으면, 아무 일도 없는 것처럼 보이지 않게 지도를 넓힌다.
+  useEffect(() => {
+    if (!isLoaded || !mapInstance.current || isZooming || selectedPlace || selectedContent || overlaysRef.current.length === 0) return;
+    const view = mapInstance.current.getBounds();
+    if (!overlaysRef.current.some((o) => view.contain(o.getPosition()))) fitMarkers();
+    // 장소를 고르거나 닫을 때는 지도를 움직이지 않는다.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isLoaded, isZooming, activeCategories, activePlaceCategories, activePublicSubCategories, fitMarkers]);
 
   useEffect(() => {
     if (!isLoaded || !mapInstance.current || !selectedPlace) return;
@@ -412,6 +442,27 @@ const KakaoMap = ({ school, grade, selectedPlace, onPlaceSelect, selectedContent
     mapInstance.current.panTo(position);
   }, [isLoaded, focusLocation]);
 
+  // 일반·위성·지형 지도 바꾸기
+  useEffect(() => {
+    if (!isLoaded || !mapInstance.current) return;
+    const map = mapInstance.current;
+    const types = window.kakao.maps.MapTypeId;
+    map.setMapTypeId(mapKind === 'satellite' ? types.HYBRID : types.ROADMAP);
+    if (mapKind !== 'terrain') return;
+    map.addOverlayMapTypeId(types.TERRAIN);
+    return () => map.removeOverlayMapTypeId(types.TERRAIN);
+  }, [isLoaded, mapKind, school.name, school.lat, school.lng, school.district, grade]);
+
+  useEffect(() => {
+    if (!isLoaded || !mapInstance.current || isZooming || !showStickers || !stickers?.length) return;
+    const overlays = stickers.map((s) => new window.kakao.maps.CustomOverlay({
+      position: new window.kakao.maps.LatLng(s.lat, s.lng),
+      content: `<div title="${escapeHtml(s.name)}" style="font-size:1.75rem;line-height:1;pointer-events:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))">${s.emoji}</div>`,
+      yAnchor: 0, zIndex: 50, map: mapInstance.current,
+    }));
+    return () => overlays.forEach((o) => o.setMap(null));
+  }, [isLoaded, isZooming, showStickers, stickers, school.name, school.lat, school.lng, school.district, grade]);
+
   if (error === 'API_KEY_MISSING') {
     return (
       <div className="map-container w-full h-full flex flex-col items-center justify-center gap-4 p-8">
@@ -423,18 +474,20 @@ const KakaoMap = ({ school, grade, selectedPlace, onPlaceSelect, selectedContent
 
   if (error) {
     return (
-      <div className="map-container w-full h-full flex flex-col items-center justify-center gap-3 p-6 text-center">
-        <MapPin size={40} className="text-muted-foreground" />
+      <div className="w-full h-full overflow-auto bg-background pb-24 md:pb-4">
+      <div className="flex flex-col items-center gap-2 border-b bg-card p-4 text-center">
         <p className="text-sm font-semibold text-foreground">지도를 불러오지 못했어요</p>
         <p className="text-xs text-muted-foreground leading-relaxed">
-          인터넷 연결이 느리거나 잠시 끊겼을 수 있어요.<br />검색과 다른 메뉴는 그대로 사용할 수 있어요.
+          인터넷 연결이 느리거나 잠시 끊겼을 수 있어요.<br />아래 목록과 활동은 그대로 쓸 수 있어요.
         </p>
         <button
           onClick={() => { setError(null); setIsLoaded(false); loadKakaoSdk().then(() => setIsLoaded(true)).catch(() => setError('Kakao Maps SDK 로딩 실패')); }}
-          className="px-3 py-1.5 rounded-lg bg-primary text-primary-foreground text-xs font-bold cursor-pointer hover:bg-primary/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          className="btn-main"
         >
           다시 시도
         </button>
+      </div>
+      <div className="mx-auto max-w-2xl">{fallback}</div>
       </div>
     );
   }
@@ -456,7 +509,7 @@ const KakaoMap = ({ school, grade, selectedPlace, onPlaceSelect, selectedContent
       {!isZooming && (
         <button
           onClick={handleGoToSchool}
-          className="absolute top-2 right-2 z-20 flex items-center gap-1 px-2 md:px-3 py-1.5 md:py-2 rounded-lg bg-card/90 backdrop-blur-sm border shadow-md text-[10px] md:text-xs font-bold text-foreground hover:bg-card transition-colors cursor-pointer"
+          className="absolute top-2 right-2 z-20 flex items-center gap-1 px-3 min-h-[2.75rem] rounded-lg bg-card/95 backdrop-blur-sm border shadow-md text-xs md:text-xs font-bold text-foreground hover:bg-card transition-colors cursor-pointer"
           title="학교로 이동"
         >
           <SchoolIcon size={12} className="text-primary" />
@@ -471,28 +524,50 @@ const KakaoMap = ({ school, grade, selectedPlace, onPlaceSelect, selectedContent
         <div className="absolute right-2 top-1/2 -translate-y-1/2 flex flex-col gap-1 z-20">
           <button
             onClick={handleZoomIn}
-            className="w-8 h-8 md:w-9 md:h-9 rounded-lg bg-card/90 backdrop-blur-sm border shadow-md flex items-center justify-center hover:bg-card transition-colors cursor-pointer"
+            className="w-11 h-11 rounded-lg bg-card/95 backdrop-blur-sm border shadow-md flex items-center justify-center hover:bg-card transition-colors cursor-pointer"
             title="확대"
+            aria-label="지도 확대"
           >
             <Plus size={16} className="text-foreground" />
           </button>
           <button
             onClick={handleZoomOut}
-            className="w-8 h-8 md:w-9 md:h-9 rounded-lg bg-card/90 backdrop-blur-sm border shadow-md flex items-center justify-center hover:bg-card transition-colors cursor-pointer"
+            className="w-11 h-11 rounded-lg bg-card/95 backdrop-blur-sm border shadow-md flex items-center justify-center hover:bg-card transition-colors cursor-pointer"
             title="축소"
+            aria-label="지도 축소"
           >
             <Minus size={16} className="text-foreground" />
           </button>
         </div>
       )}
 
+      {!isZooming && (
+        <div className="absolute left-2 top-2 z-20 flex flex-col items-start gap-1">
+          <div className="flex overflow-hidden rounded-lg border bg-card/95 shadow-md" role="group" aria-label="지도 종류">
+            {MAP_KINDS.map((k) => (
+              <button key={k.id} type="button" aria-pressed={mapKind === k.id} onClick={() => setMapKind(k.id)}
+                className={`min-h-[2.75rem] px-3 text-sm font-bold cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary ${mapKind === k.id ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-muted'}`}>{k.label}</button>
+            ))}
+          </div>
+          {markerCount > 0 && (
+            <button type="button" onClick={fitMarkers} className="min-h-[2.75rem] rounded-lg border bg-card/95 px-3 text-sm font-bold text-foreground shadow-md cursor-pointer">
+              🔍 모두 보기
+            </button>
+          )}
+          {!!stickers?.length && (
+            <button type="button" aria-pressed={showStickers} onClick={() => setShowStickers((v) => !v)} className="min-h-[2.75rem] rounded-lg border bg-card/95 px-3 text-sm font-bold text-foreground shadow-md cursor-pointer">
+              💛 내 마음 {showStickers ? '숨기기' : '보기'}
+            </button>
+          )}
+        </div>
+      )}
+
       {/* Scale indicator - left bottom, above mobile bottom bar */}
       {!isZooming && (
         <div
-          ref={scaleRef}
-          className="absolute bottom-16 md:bottom-4 left-2 bg-card/90 backdrop-blur-sm text-foreground text-[10px] md:text-xs font-medium px-2 md:px-3 py-1 md:py-1.5 rounded-lg border shadow-sm z-10"
+          className="absolute bottom-20 md:bottom-4 left-1/2 -translate-x-1/2 bg-card/95 backdrop-blur-sm text-foreground text-xs md:text-xs font-medium px-2 md:px-3 py-1 md:py-1.5 rounded-lg border shadow-sm z-10"
         >
-          축척: ...
+          {scaleText}
         </div>
       )}
     </div>
