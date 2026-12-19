@@ -10,6 +10,7 @@ import { toast } from 'sonner';
 import RoadViewModal from './RoadViewModal';
 import GlossaryText from './GlossaryText';
 import PhotoCredit from './PhotoCredit';
+import { findRoutes, formatDistance, formatDuration, RoadRoute } from '@/lib/roadRoute';
 
 interface PlaceCardProps {
   place: Place;
@@ -41,6 +42,17 @@ const PlaceCard = ({ place, school, onClose, isFavorite, onToggleFavorite }: Pla
     setDescExpanded(false);
   }, [place.id]);
 
+  // 학교에서 가는 찻길. 찾기 전이나 찾지 못했을 때는 직선거리로 어림한 값을 보여 준다.
+  const [road, setRoad] = useState<RoadRoute | null>(null);
+  useEffect(() => {
+    setRoad(null);
+    let cancelled = false;
+    const from = { lat: school.lat, lng: school.lng };
+    findRoutes([from, { lat: place.lat, lng: place.lng }], ['recommend'], { osrm: false })
+      .then((r) => { if (!cancelled) setRoad(r?.routes.recommend ?? null); });
+    return () => { cancelled = true; };
+  }, [place.lat, place.lng, school.lat, school.lng]);
+
   const handleReport = async () => {
     if (!reportMsg.trim()) return;
     if (containsPersonalInfo(reportMsg)) { toast.error(PERSONAL_INFO_MESSAGE); return; }
@@ -62,7 +74,7 @@ const PlaceCard = ({ place, school, onClose, isFavorite, onToggleFavorite }: Pla
 
   const distanceKm = getDistance(school.lat, school.lng, place.lat, place.lng);
   const estimatedTime = getEstimatedTime(distanceKm);
-  const distanceText = distanceKm < 1 ? `${Math.round(distanceKm * 1000)}m` : `${distanceKm.toFixed(1)}km`;
+  const distanceText = road ? formatDistance(road.distance) : `곧은 줄로 ${formatDistance(distanceKm * 1000)}`;
 
   const categoryLabel = place.category === 'tourism' ? '관광' : place.category === 'nature' ? '자연' : place.category === 'culture' ? '문화' : place.category === 'public' ? '공공기관' : place.category === 'experience' ? '체험' : '시장';
   const description = place.description || '';
@@ -151,7 +163,7 @@ const PlaceCard = ({ place, school, onClose, isFavorite, onToggleFavorite }: Pla
           <Route size={13} />{distanceText}
         </span>
         <span className="flex items-center gap-1 text-muted-foreground">
-          <Clock size={13} />🚗 {estimatedTime}
+          <Clock size={13} />{road?.ferry ? '⛴️' : '🚗'} {road ? formatDuration(road.duration) : estimatedTime}
         </span>
       </div>
 

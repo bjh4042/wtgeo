@@ -139,7 +139,7 @@ export const ACTIVITIES: Activity[] = [
   { id: 'heritage-sort', title: '국가유산 나누기', emoji: '🧩', group: '놀이와 연습', grades: both, summary: '국가유산을 알맞은 종류로 나눠요.' },
   { id: 'quiz', title: '탐험 퀴즈', emoji: '🎯', group: '놀이와 연습', grades: both, summary: '주제를 골라 퀴즈를 풀어요.' },
   { id: 'past-present', title: '옛날과 오늘날', emoji: '📷', group: '자료 살펴보기', grades: both, summary: '연표, 교통과 통신의 변화, 사진을 비교해요.' },
-  { id: 'route', title: '경로 탐험', emoji: '🛣️', group: '자료 살펴보기', grades: both, summary: '주제별 길을 따라 둘러봐요.' },
+  { id: 'route', title: '경로 탐험', emoji: '🛣️', group: '자료 살펴보기', grades: both, summary: '학교에서 갈 곳까지 길, 거리, 걸리는 시간을 알아봐요.' },
   { id: 'origins', title: '지명 유래', emoji: '📍', group: '자료 살펴보기', grades: [3], summary: '마을 이름에 담긴 이야기를 읽어요.' },
   { id: 'gyeongnam', title: '경남 시·군', emoji: '🏙️', group: '자료 살펴보기', grades: [4], summary: '18개 시·군과 읍·면·동을 알아봐요.' },
   { id: 'city-compare', title: '두 시·군 비교', emoji: '⚖️', group: '자료 살펴보기', grades: [4], summary: '두 곳을 나란히 놓고 견주어 봐요.' },

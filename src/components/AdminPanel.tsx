@@ -10,7 +10,7 @@ import {
   SCHOOLS_UPDATED_EVENT, getMergedSchools, getMergedPlaces, getMergedContent,
   savePlaceEdit, saveCustomPlace, deletePlace,
   saveContentEdit, saveCustomContent, deleteCustomContent,
-  saveSchoolEdit, getNotice, saveNotice, getSiteInfo, saveSiteInfo,
+  saveSchoolEdit, loadSchoolPhones, getNotice, saveNotice, getSiteInfo, saveSiteInfo,
   getVisitorCount, loadAllDataFromCloud, isDefaultPlaceId, isDefaultContentId,
 } from '@/data/dataManager';
 import { parseExcelToPlaces, exportPlacesToExcel, parseExcelToContent, exportContentToExcel, deduplicatePlaces, deduplicateContent, parseExcelToGyeongnam, exportGyeongnamToExcel } from '@/data/excelSync';
@@ -281,7 +281,8 @@ const AdminPanel = ({ isOpen, onClose }: AdminPanelProps) => {
       setPassword('');
       setIsAdmin(true); setError('');
       loadReports();
-      loadAllDataFromCloud().then(() => {
+      loadAllDataFromCloud().then(async () => {
+        await loadSchoolPhones().catch((e) => console.error('Failed to load school phones:', e));
         loadGyeongnamEditsFromCloud();
         forceUpdate(n => n + 1);
         const nx = getNotice();
