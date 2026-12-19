@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { getStamps } from "@/lib/stamps";
 import { ACTIVITIES, buildReport, getActivity, isStepDone } from "@/data/activities";
 import { CHANGE_SETS, HERITAGE_ANSWER, splitGlossary, TIMELINE } from "@/data/learning";
 import { heritages, pastPresents } from "./contentIds";
 import { getQuizTopic } from "@/data/quizManager";
 import { buildDistanceQuestions, buildScaleQuestions, getDirection } from "@/lib/mapPractice";
-import { buildLessonUrl, getLastVisit, getWorksheets, hasStudentRecords, parseLessonLink, resetStudentRecords, saveLastVisit, saveWorksheet } from "@/lib/studentStore";
+import { addStampRead, buildLessonUrl, getStampReads, getLastVisit, getWorksheets, hasStudentRecords, parseLessonLink, resetStudentRecords, saveLastVisit, saveWorksheet } from "@/lib/studentStore";
 import { createQrMatrix } from "@/lib/qr";
 import { findRelatedPlace } from "@/lib/quizRelated";
 
@@ -75,7 +76,12 @@ describe("학생 기록과 수업 링크", () => {
     saveWorksheet("feeling", { friend: { text: "좋아요" } });
     localStorage.setItem("geoje-favorites", '[{"id":"a"}]');
     expect(hasStudentRecords()).toBe(true);
+    for (const g of [3, 4] as const) {
+      expect([1, 2, 2, 3].map((n) => addStampRead(g, g === 4 ? "jinju" : "story", `x${n}`))).toEqual([true, true, false, true]);
+      expect(getStamps(g).filter((s) => s.done).map((s) => s.id)).toEqual([g === 4 ? "jinju" : "story"]);
+    }
     resetStudentRecords();
+    expect([getStampReads(3), getStampReads(4)]).toEqual([{}, {}]);
     expect(hasStudentRecords()).toBe(false);
     expect(getWorksheets()).toEqual({});
     expect(getLastVisit()).toEqual({ school: "계룡초등학교", grade: 3 });

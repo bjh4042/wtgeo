@@ -42,9 +42,9 @@ const PlaceList = ({ grade, activeCategories, activePlaceCategories, activePubli
       rows.push({ id: p.id, name: p.name, desc: p.description, group: heading(categoryLabels[p.category], p), icon: categoryIcons[p.category], image: p.imageUrl, open: () => onPlaceSelect(p) });
     });
   }
-  const kinds: ContentCategory[] = all ? ['heritage', 'story', 'placename', 'pastpresent', 'nature'] : activeCategories.filter((c) => c !== 'place');
+  const kinds: ContentCategory[] = all ? ['heritage', 'person', 'story', 'placename', 'pastpresent', 'nature'] : activeCategories.filter((c) => c !== 'place');
   kinds.forEach((k) => getMergedContentByCategory(k, grade).filter(inCity).forEach((c) =>
-    rows.push({ id: c.id, name: c.name, desc: c.description, group: heading(`${contentCategoryIcons[k]} ${contentCategoryLabels[k]}`, c), icon: c.icon || contentCategoryIcons[k], image: c.imageUrl, open: () => onContentSelect(c) })));
+    rows.push({ id: c.id, name: c.name, desc: c.subtitle ? `${c.subtitle} · ${c.description}` : c.description, group: heading(`${contentCategoryIcons[k]} ${contentCategoryLabels[k]}`, c), icon: c.icon || contentCategoryIcons[k], image: c.imageUrl, open: () => onContentSelect(c) })));
 
   const q = query.trim();
   const shown = q ? rows.filter((r) => r.name.includes(q) || r.desc.includes(q) || (grade === 4 && r.group.includes(q))) : rows;
@@ -57,7 +57,7 @@ const PlaceList = ({ grade, activeCategories, activePlaceCategories, activePubli
     <div className="p-3">
       {grade === 4 && onCityFilterChange && <CitySelect value={cityFilter ?? null} onChange={onCityFilterChange} className="mb-2 w-full" />}
       <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="목록에서 찾기" aria-label="목록에서 찾기" className="mb-2 w-full min-h-[2.75rem] rounded-xl border-2 bg-background px-3 text-base text-foreground focus:outline-none focus:border-primary" />
-      <p className="mb-2 text-sm text-muted-foreground" role="status">{shown.length}곳</p>
+      <p className="mb-2 text-sm text-muted-foreground" role="status">{shown.length}개</p>
       {groups.map((g) => (
         <section key={g} className="mb-3">
           <h3 className="mb-1 text-sm font-bold text-foreground">{g}</h3>

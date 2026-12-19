@@ -43,10 +43,10 @@ const PrivacyPolicy = ({ onClose }: { onClose: () => void }) => {
         </Section>
 
         <Section title="2. 이 기기에만 남는 것">
-          <p>활동지에 쓴 글, 내 코스, 고른 학교와 학년, 글자 크기는 이 기기의 브라우저에만 저장하고 서버로 보내지 않아요. 함께 쓰는 기기라면 다 쓴 뒤에 지워 주세요.</p>
+          <p>활동지에 쓴 글, 내 코스, 모은 도장, 고른 학교와 학년, 글자 크기는 이 기기의 브라우저에만 저장하고 서버로 보내지 않아요. 함께 쓰는 기기라면 다 쓴 뒤에 지워 주세요.</p>
           {asking ? (
             <div role="alert">
-              <p className="mb-2 font-bold">이 기기의 활동지와 내 코스가 모두 지워져요. 되돌릴 수 없어요.</p>
+              <p className="mb-2 font-bold">이 기기의 활동지와 내 코스, 도장이 모두 지워져요. 되돌릴 수 없어요.</p>
               <div className="flex gap-2">
                 <button type="button" onClick={() => setAsking(false)} className="btn-soft flex-1 justify-center">그만두기</button>
                 <button type="button" onClick={clearAll} className="btn-danger flex-1 justify-center">모두 지우기</button>

@@ -61,6 +61,15 @@ describe("엑셀 내보내기 → 올리기", () => {
     expect(skipped).toBe(2);
   });
 
+  it("이름이 같은 자료가 다른 시·군에 있어도 고친 쪽만 바뀐다", () => {
+    const same = getMergedContent().filter((c) => c.name === "방어산");
+    expect(same.map((c) => c.cityId).sort()).toEqual(["haman", "jinju"]);
+    for (const c of same) {
+      const res = deduplicateContent([{ ...c, id: "excel", description: "고친 설명" }], getMergedContent());
+      expect(res.toSave.map((s) => [s.item.id, s.changes])).toEqual([[c.id, { description: "고친 설명" }]]);
+    }
+  });
+
   it("콘텐츠: 내보낸 파일을 그대로 올리면 바뀌는 것이 없다", () => {
     const all = getMergedContent();
     exportContentToExcel(all);

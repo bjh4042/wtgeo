@@ -133,6 +133,8 @@ export const ACTIVITIES: Activity[] = [
       { id: 'why', kind: 'text', title: '왜 서로 주고받을까요?', placeholder: '지역마다 …' },
     ],
   },
+  { id: 'stamp-card', title: '거제 도장판', emoji: '📔', group: '탐험 미션', grades: [3], summary: '거제 이야기와 장소를 주제마다 3개 읽고 도장을 모아요.' },
+  { id: 'passport', title: '시·군 도장 여권', emoji: '📔', group: '탐험 미션', grades: [4], summary: '시·군마다 자료를 3개 읽고 마스코트 도장을 모아요.' },
   { id: 'map-reading', title: '지도 읽기 연습', emoji: '🗺️', group: '놀이와 연습', grades: both, summary: '방위, 기호, 축척 문제를 풀어요.' },
   { id: 'heritage-sort', title: '국가유산 나누기', emoji: '🧩', group: '놀이와 연습', grades: both, summary: '국가유산을 알맞은 종류로 나눠요.' },
   { id: 'quiz', title: '탐험 퀴즈', emoji: '🎯', group: '놀이와 연습', grades: both, summary: '주제를 골라 퀴즈를 풀어요.' },

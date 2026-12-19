@@ -4,7 +4,7 @@ import { forbiddenWords } from "@/data/forbiddenWords";
 import { containsBlockedWord } from "@/lib/contentFilter";
 import { places } from "@/data/places";
 import { schools } from "@/data/schools";
-import { stories, placenames, heritages, pastPresent, natureContent } from "@/data/content";
+import { stories, placenames, heritages, people, pastPresent, natureContent } from "@/data/content";
 
 const server = readFileSync("supabase/functions/_shared/contentFilter.ts", "utf8");
 const client = readFileSync("src/lib/contentFilter.ts", "utf8");
@@ -19,13 +19,13 @@ describe("filter sync", () => {
     const words = [...arr.matchAll(/"([^"]+)"/g)].map(m => m[1]);
     expect(words).toEqual(forbiddenWords);
   });
-  it("실제 데이터 540건 오탐 0", () => {
+  it("실제 데이터 900건 오탐 0", () => {
     const names = [
       ...places.map(p => p.name),
       ...schools.map(s => s.name),
-      ...[...stories, ...placenames, ...heritages, ...pastPresent, ...natureContent].map(c => c.name),
+      ...[...stories, ...placenames, ...heritages, ...people, ...pastPresent, ...natureContent].map(c => c.name),
     ];
-    expect(names.length).toBe(540);
+    expect(names.length).toBe(900);
     expect(names.filter(containsBlockedWord)).toEqual([]);
   });
 });

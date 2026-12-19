@@ -7,9 +7,10 @@ import { gyeongnamCities } from "@/data/gyeongnam";
 import { CITY_OPTIONS, cityOf } from "@/lib/cityFilter";
 import { HERITAGE_ANSWER } from "@/data/learning";
 import { buildKnowledgeContext } from "@/lib/chatbotService";
+import { GEOJE_TOPICS, getStamps, stampIdOf } from "@/lib/stamps";
 import type { ContentCategory } from "@/data/content";
 
-const KINDS: ContentCategory[] = ["story", "placename", "heritage", "pastpresent", "nature"];
+const KINDS: ContentCategory[] = ["story", "placename", "heritage", "person", "pastpresent", "nature"];
 
 describe("4학년 경상남도 자료", () => {
   it("18개 시·군 모두 분류마다 자료가 있다", () => {
@@ -24,6 +25,13 @@ describe("4학년 경상남도 자료", () => {
   it("3학년에는 거제 자료만 나온다", () => {
     for (const kind of KINDS) expect(getMergedContentByCategory(kind, 3).filter((c) => cityOf(c) !== "geoje")).toEqual([]);
     expect(getMergedPlacesByGrade(3).filter((p) => p.cityId)).toEqual([]);
+  });
+
+  it("3학년 자료는 모두 도장 주제에 들어간다", () => {
+    const items = [...KINDS.flatMap((k) => getMergedContentByCategory(k, 3)), ...getMergedPlacesByGrade(3)];
+    expect(items.filter((i) => !stampIdOf(i, 3)).map((i) => i.name)).toEqual([]);
+    expect(getStamps(3)).toHaveLength(GEOJE_TOPICS.length);
+    for (const t of GEOJE_TOPICS) expect(existsSync(`public/stamps/${t.id}.webp`), t.id).toBe(true);
   });
 
   it("출처와 위치가 있고 id 가 겹치지 않는다", () => {

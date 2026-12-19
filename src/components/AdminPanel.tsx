@@ -3,7 +3,7 @@ import { Settings, X, Send, Trash2, Plus, Save, Edit3, ChevronDown, ChevronUp, Y
 import { supabase } from '@/integrations/supabase/client';
 import VisitorDashboard from './VisitorDashboard';
 import { places as defaultPlaces, Place, PlaceCategory, categoryLabels } from '@/data/places';
-import { stories, placenames, heritages, pastPresent, natureContent, MapContent, ContentCategory, contentCategoryLabels } from '@/data/content';
+import { stories, placenames, heritages, people, pastPresent, natureContent, MapContent, ContentCategory, contentCategoryLabels } from '@/data/content';
 import { schools, School } from '@/data/schools';
 import { getGyeongnamCities, saveGyeongnamEdit, loadGyeongnamEditsFromCloud, GyeongnamCity } from '@/data/gyeongnam';
 import {
@@ -386,7 +386,7 @@ const AdminPanel = ({ isOpen, onClose }: AdminPanelProps) => {
     const parsed = { ...editingContent, ...base };
     setBusy(true);
     try {
-      const allDefault = [...stories, ...placenames, ...heritages, ...pastPresent, ...natureContent];
+      const allDefault = [...stories, ...placenames, ...heritages, ...people, ...pastPresent, ...natureContent];
       const isDefault = allDefault.some(c => c.id === parsed.id);
       if (isDefault) await saveContentEdit(parsed.id, parsed as any);
       else await saveCustomContent(parsed as any);

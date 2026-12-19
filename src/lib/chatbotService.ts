@@ -32,7 +32,7 @@ function buildGrade3Context(placeGrade: 3 | 4 = 3): string {
   const contentLines = contents.map((c) => {
     const cat = contentCategoryLabels[c.contentType] ?? c.contentType;
     const desc = (c.description ?? "").replace(/\s+/g, " ").slice(0, 220);
-    return `- [${cat}] ${placeGrade === 4 ? `${cityName(cityOf(c))} ` : ""}${c.name} | 설명: ${desc}`;
+    return `- [${cat}] ${placeGrade === 4 ? `${cityName(cityOf(c))} ` : ""}${c.name}${c.subtitle ? ` (${c.subtitle})` : ""} | 설명: ${desc}`;
   });
 
   const qaLines = [...chatbotQA, ...chatbotQAFun].map(
@@ -62,7 +62,7 @@ function buildGrade3Context(placeGrade: 3 | 4 = 3): string {
     placeGrade === 4 ? "## 장소 목록 (경상남도·거제시)" : "## 거제시 장소 목록",
     ...placeLines,
     "",
-    `## ${placeGrade === 4 ? "경상남도 시·군" : "거제시"} 콘텐츠(옛이야기·지명·국가유산·자연 등)`,
+    `## ${placeGrade === 4 ? "경상남도 시·군" : "거제시"} 콘텐츠(옛이야기·지명·국가유산·인물·자연 등)`,
     ...contentLines,
     "",
     "## 거제시 Q&A 지식베이스 (읍·면·동별 상세 문답)",

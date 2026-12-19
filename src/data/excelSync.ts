@@ -27,6 +27,7 @@ const contentCategoryMap: Record<string, ContentCategory> = {
   '장소': 'place', '옛이야기': 'story', '이야기': 'story',
   '지명': 'placename', '지명유래': 'placename',
   '국가유산': 'heritage', '유산': 'heritage',
+  '인물': 'person',
   '옛날과 오늘날': 'pastpresent', '옛날오늘날': 'pastpresent',
   '자연': 'nature',
 };
@@ -117,6 +118,22 @@ function pickChanges<T extends object>(next: T, prev: T, fields: readonly (keyof
   return out;
 }
 
+/** 이름이 같은 기존 항목 가운데 달라진 값이 가장 적은 것을 고른다. (다른 시·군에 같은 이름이 있을 수 있다) */
+function findByName<T extends { name: string }>(next: T, sameName: T[] | undefined, fields: readonly (keyof T)[]): { existing: T; changes: Partial<T> } | undefined {
+  let best: { existing: T; changes: Partial<T> } | undefined;
+  for (const existing of sameName ?? []) {
+    const changes = pickChanges(next, existing, fields);
+    if (!best || Object.keys(changes).length < Object.keys(best.changes).length) best = { existing, changes };
+  }
+  return best;
+}
+
+function groupByName<T extends { name: string }>(items: T[]): Map<string, T[]> {
+  const map = new Map<string, T[]>();
+  items.forEach((i) => map.set(i.name, [...(map.get(i.name) ?? []), i]));
+  return map;
+}
+
 function readRows(buffer: ArrayBuffer): any[][] {
   const wb = XLSX.read(buffer, { type: 'array' });
   const sheet = wb.Sheets[wb.SheetNames[0]];
@@ -204,16 +221,15 @@ export interface ExcelChange<T> {
  * 내용이 같은 행은 저장 대상에서 빼서(unchanged) 불필요한 저장을 하지 않는다.
  */
 export function deduplicatePlaces(newPlaces: Place[], existingPlaces: Place[]): { toSave: ExcelChange<Place>[]; added: number; updated: number; unchanged: number } {
-  const existingByName = new Map<string, Place>();
-  existingPlaces.forEach(p => { if (!existingByName.has(p.name)) existingByName.set(p.name, p); });
+  const existingByName = groupByName(existingPlaces.map((p) => ({ ...p, grade: p.grade ?? 'all' })));
 
   let added = 0, updated = 0, unchanged = 0;
   const toSave: ExcelChange<Place>[] = [];
 
   for (const np of newPlaces) {
-    const existing = existingByName.get(np.name);
-    if (existing) {
-      const changes = pickChanges(np, { ...existing, grade: existing.grade ?? 'all' }, PLACE_EXCEL_FIELDS);
+    const match = findByName(np, existingByName.get(np.name), PLACE_EXCEL_FIELDS);
+    if (match) {
+      const { existing, changes } = match;
       if (Object.keys(changes).length === 0) { unchanged++; continue; }
       // 기존 ID와 엑셀에 없는 값(유래 등)은 유지
       toSave.push({ item: { ...existing, ...changes, id: existing.id }, changes });
@@ -300,16 +316,15 @@ const CONTENT_EXCEL_FIELDS = ['name', 'contentType', 'description', 'lat', 'lng'
 
 /** 콘텐츠 중복 체크 — 이름이 같으면 달라진 값만 수정 */
 export function deduplicateContent(newContent: MapContent[], existingContent: MapContent[]): { toSave: ExcelChange<MapContent>[]; added: number; updated: number; unchanged: number } {
-  const existingByName = new Map<string, MapContent>();
-  existingContent.forEach(c => { if (!existingByName.has(c.name)) existingByName.set(c.name, c); });
+  const existingByName = groupByName(existingContent.map((c) => ({ ...c, grade: c.grade ?? 'all', icon: c.icon || '📍' })));
 
   let added = 0, updated = 0, unchanged = 0;
   const toSave: ExcelChange<MapContent>[] = [];
 
   for (const nc of newContent) {
-    const existing = existingByName.get(nc.name);
-    if (existing) {
-      const changes = pickChanges(nc, { ...existing, grade: existing.grade ?? 'all', icon: existing.icon || '📍' }, CONTENT_EXCEL_FIELDS);
+    const match = findByName(nc, existingByName.get(nc.name), CONTENT_EXCEL_FIELDS);
+    if (match) {
+      const { existing, changes } = match;
       if (Object.keys(changes).length === 0) { unchanged++; continue; }
       toSave.push({ item: { ...existing, ...changes, id: existing.id }, changes });
       updated++;

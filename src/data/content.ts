@@ -1,5 +1,5 @@
 // 새로운 콘텐츠 카테고리 시스템
-export type ContentCategory = 'place' | 'story' | 'placename' | 'heritage' | 'pastpresent' | 'nature';
+export type ContentCategory = 'place' | 'story' | 'placename' | 'heritage' | 'person' | 'pastpresent' | 'nature';
 
 import { gyeongnamContent } from './contentGyeongnam';
 
@@ -8,6 +8,8 @@ export interface MapContent {
   /** 4학년 자료가 있는 시·군 */
   cityId?: string;
   name: string;
+  /** 이름 아래에 적는 짧은 말 (인물: 산 때와 하는 일) */
+  subtitle?: string;
   contentType: ContentCategory;
   description: string;
   lat: number;
@@ -27,6 +29,7 @@ export const contentCategoryLabels: Record<ContentCategory, string> = {
   story: '옛이야기',
   placename: '지명',
   heritage: '국가유산',
+  person: '인물',
   pastpresent: '옛날과 오늘날',
   nature: '자연',
 };
@@ -36,6 +39,7 @@ export const contentCategoryIcons: Record<ContentCategory, string> = {
   story: '📖',
   placename: '🗺️',
   heritage: '🏛️',
+  person: '🧑',
   pastpresent: '📷',
   nature: '🌿',
 };
@@ -45,6 +49,7 @@ export const contentCategoryColors: Record<ContentCategory, string> = {
   story: '#8B4513',
   placename: '#1976D2',
   heritage: '#B35C00',
+  person: '#7B1FA2',
   pastpresent: '#546E7A',
   nature: '#2E7D32',
 };
@@ -800,6 +805,9 @@ export const natureContent: MapContent[] = [
   ...gyeongnamContent('nature'),
 ];
 
+// ===== 인물 (4학년: 18개 시·군, 3학년: 거제) =====
+export const people: MapContent[] = gyeongnamContent('person');
+
 // 출처 목록
 export const sources = [
   { name: '거제시 공식 홈페이지', url: 'https://www.geoje.go.kr' },
@@ -820,6 +828,7 @@ export function getContentByCategory(contentType: ContentCategory, grade?: 3 | 4
     case 'story': items = stories; break;
     case 'placename': items = placenames; break;
     case 'heritage': items = heritages; break;
+    case 'person': items = people; break;
     case 'pastpresent': items = pastPresent; break;
     case 'nature': items = natureContent; break;
     default: return [];

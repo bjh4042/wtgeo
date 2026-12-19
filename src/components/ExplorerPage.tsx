@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, useMemo, lazy, Suspense } from 'react';
+import { useState, useCallback, useEffect, useMemo, useRef, lazy, Suspense } from 'react';
 import { School } from '@/data/schools';
 import { Place, PlaceCategory, PublicSubCategory } from '@/data/places';
 import { MapContent, ContentCategory } from '@/data/content';
@@ -36,10 +36,13 @@ const MapReading = lazy(() => import('@/components/MapReading'));
 const HeritageSort = lazy(() => import('@/components/HeritageSort'));
 const PastPresent = lazy(() => import('@/components/PastPresent'));
 const CityCompare = lazy(() => import('@/components/CityCompare'));
+const StampBook = lazy(() => import('@/components/StampBook'));
 const TeacherPanel = lazy(() => import('@/components/TeacherPanel'));
 import { Activity, getActivity } from '@/data/activities';
-import { applyTextSize, getLastVisit, getTextSize, hasStudentRecords, isGuideSeen, markGuideSeen, parseLessonLink, resetStudentRecords, saveLastVisit } from '@/lib/studentStore';
+import { addStampRead, applyTextSize, getLastVisit, getTextSize, hasStudentRecords, isGuideSeen, markGuideSeen, parseLessonLink, resetStudentRecords, saveLastVisit } from '@/lib/studentStore';
 import { incrementVisitorCount, getMergedSchoolByName, SCHOOLS_UPDATED_EVENT, PLACES_UPDATED_EVENT, CONTENT_UPDATED_EVENT, getMergedPlaces, getMergedContent, loadAllDataFromCloud, getVisitorCount, getTodayVisitorCount } from '@/data/dataManager';
+import { GEOJE_TOPICS, getStamps, stampIdOf } from '@/lib/stamps';
+import { toast } from 'sonner';
 import { recordVisit } from '@/data/visitorStats';
 import { Backpack, Home, List, Map, NotebookPen } from 'lucide-react';
 
@@ -146,6 +149,20 @@ const ExplorerPage = () => {
     return () => window.removeEventListener(CONTENT_UPDATED_EVENT, syncContent);
   }, []);
 
+  const announced = useRef(new Set<string>());
+  // 설명을 열어 읽은 자료를 도장판에 적는다.
+  useEffect(() => {
+    const item = selectedContent ?? selectedPlace;
+    if (!selectedGrade || !item) return;
+    const id = stampIdOf(item, selectedGrade);
+    if (!id || !addStampRead(selectedGrade, id, item.id)) return;
+    const stamp = getStamps(selectedGrade).find((s) => s.id === id);
+    if (stamp?.done && !announced.current.has(id)) {
+      announced.current.add(id);
+      toast.success(`🎉 ${stamp.name} 도장을 받았어요!`);
+    }
+  }, [selectedGrade, selectedContent, selectedPlace]);
+
   const handleConsonantSelect = (c: string) => { setSelectedConsonant(c); setStep('school'); };
   const handleSchoolSelect = (school: School) => { setSelectedSchool(school); setStep('grade'); };
   const handleGradeSelect = (grade: 3 | 4) => {
@@ -251,6 +268,7 @@ const ExplorerPage = () => {
   };
   const handleRestart = () => {
     resetStudentRecords();
+    announced.current.clear();
     setStickers([]);
     setPanel(null);
     handleReset();
@@ -280,6 +298,24 @@ const ExplorerPage = () => {
     setSelectedContent(null);
     setCityFilter(id);
   }, []);
+
+  // 도장을 누르면 그 도장에 들어가는 자료 목록을 연다.
+  const exploreStamp = (id: string) => {
+    closeActivity();
+    if (selectedGrade === 4) {
+      changeCity(id);
+      setActiveCategories(['story', 'heritage', 'person']);
+    } else {
+      const topic = GEOJE_TOPICS.find((t) => t.id === id);
+      if (!topic) return;
+      setSelectedPlace(null);
+      setSelectedContent(null);
+      setActiveCategories([...(topic.contents ?? []), ...(topic.places || topic.publics ? ['place' as const] : [])]);
+      setActivePlaceCategories(topic.publics ? ['public'] : topic.places ?? []);
+      setActivePublicSubCategories(topic.publics ?? []);
+    }
+    setPanel('list');
+  };
 
   const favoriteIds = useMemo(() => favorites.map(f => f.id), [favorites]);
   const listProps = {
@@ -325,7 +361,7 @@ const ExplorerPage = () => {
               onPlaceRequest={() => { setPanel(null); setShowPlaceRequest(true); }} onTeacher={() => setPanel('teacher')} />
           )}
           {panel === 'records' && (
-            <MyRecords favoriteCount={favorites.length} onClose={() => setPanel(null)} onOpenActivity={openActivity}
+            <MyRecords grade={selectedGrade} favoriteCount={favorites.length} onClose={() => setPanel(null)} onOpenActivity={openActivity}
               onOpenCourse={() => { setPanel(null); setShowFavorites(true); }} onRestart={handleRestart} />
           )}
           {panel === 'list' && (
@@ -339,6 +375,7 @@ const ExplorerPage = () => {
             {activity?.id === 'map-reading' && <MapReading school={selectedSchool} grade={selectedGrade} onClose={closeActivity} onBack={backToHub} />}
             {activity?.id === 'heritage-sort' && <HeritageSort grade={selectedGrade} onClose={closeActivity} onBack={backToHub} onShowOnMap={showContentOnMap} />}
             {activity?.id === 'past-present' && <PastPresent grade={selectedGrade} onClose={closeActivity} onBack={backToHub} onShowOnMap={showContentOnMap} />}
+            {(activity?.id === 'passport' || activity?.id === 'stamp-card') && <StampBook grade={selectedGrade} schoolName={selectedSchool.name} onExplore={exploreStamp} onClose={closeActivity} onBack={backToHub} />}
             {activity?.id === 'city-compare' && <CityCompare onClose={closeActivity} onBack={backToHub} />}
           </Suspense>
         </>

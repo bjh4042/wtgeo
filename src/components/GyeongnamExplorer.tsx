@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
 import { escapeHtml } from '@/lib/safeHtml';
 import { safeUrl } from '@/lib/adminValidation';
+import { cityOf } from '@/lib/cityFilter';
+import { getMergedContentByCategory } from '@/data/dataManager';
 import { CityComparison, CityFacts, CityUnits } from './GyeongnamStatsSection';
 import { getGyeongnamCities, loadGyeongnamEditsFromCloud, loadDetailedBoundaries, isGyeongnamEditsLoaded, GyeongnamCity, GYEONGNAM_UPDATED_EVENT } from '@/data/gyeongnam';
 import { X, MapPin, Users, Ruler, Star, ExternalLink, ArrowLeft, ZoomIn, Trees, Factory, PartyPopper } from 'lucide-react';
@@ -19,6 +21,7 @@ const GyeongnamExplorer = ({ onClose }: GyeongnamExplorerProps) => {
   const setSelectedCity = (city: GyeongnamCity | null) => setSelectedCityId(city?.id ?? null);
   const [loaded, setLoaded] = useState(isGyeongnamEditsLoaded());
   const [zoomImage, setZoomImage] = useState<{ url: string; alt: string } | null>(null);
+  const people = selectedCity ? getMergedContentByCategory('person', 4).filter((p) => cityOf(p) === selectedCity.id) : [];
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<any>(null);
 
@@ -261,6 +264,21 @@ const GyeongnamExplorer = ({ onClose }: GyeongnamExplorerProps) => {
                 </div>
                 <p className="text-xs md:text-sm text-foreground leading-relaxed">{selectedCity.nameOrigin}</p>
               </div>
+
+              {/* 역사 인물 */}
+              {people.length > 0 && (
+                <div className="rounded-xl border p-3">
+                  <p className="mb-2 text-base font-bold text-foreground">🧑 {selectedCity.name}의 역사 인물</p>
+                  <ul className="space-y-2">
+                    {people.map((p) => (
+                      <li key={p.id}>
+                        <p className="text-base font-bold text-foreground"><span aria-hidden="true">{p.icon}</span> {p.name} <span className="text-sm font-medium text-muted-foreground">{p.subtitle}</span></p>
+                        <p className="text-sm leading-relaxed text-foreground">{p.description}</p>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
 
               {/* Highlights */}
               <div>

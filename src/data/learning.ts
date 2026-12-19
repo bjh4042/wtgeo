@@ -87,6 +87,12 @@ export const HERITAGE_ANSWER: Record<string, HeritageKind> = {
   'gn-hapcheon-h1': 'buddhist', 'gn-uiryeong-h3': 'buddhist', 'gn-gimhae-h3': 'buddhist',
   'gn-sancheong-h2': 'tomb', 'gn-geochang-h1': 'tomb', 'gn-hapcheon-h2': 'tomb', 'gn-yangsan-h1': 'tomb', 'gn-haman-h1': 'tomb', 'gn-gosung-h1': 'tomb', 'gn-gimhae-h1': 'tomb',
   'gn-hamyang-h3': 'nature', 'gn-geochang-h2': 'nature', 'gn-hapcheon-h3': 'nature', 'gn-yangsan-h2': 'nature', 'gn-haman-h3': 'nature', 'gn-uiryeong-h1': 'nature', 'gn-uiryeong-h2': 'nature', 'gn-gosung-h2': 'nature', 'gn-gimhae-h2': 'nature', 'gn-miryang-h1': 'nature',
+  'gn-jinju-h4': 'defense', 'gn-changwon-h6': 'defense', 'gn-sacheon-h4': 'defense', 'gn-sacheon-h6': 'defense', 'gn-gimhae-h5': 'defense', 'gn-hamyang-h5': 'defense',
+  'gn-miryang-h4': 'building', 'gn-haman-h6': 'building', 'gn-hapcheon-h6': 'building', 'gn-gimhae-h6': 'building', 'gn-uiryeong-h6': 'building', 'gn-geochang-h4': 'building',
+  'gn-jinju-h6': 'buddhist', 'gn-miryang-h5': 'buddhist', 'gn-gosung-h5': 'buddhist', 'gn-geochang-h6': 'buddhist', 'gn-hapcheon-h5': 'buddhist',
+  'gn-changwon-h4': 'tomb', 'gn-gimhae-h4': 'tomb', 'gn-miryang-h6': 'tomb', 'gn-haman-h5': 'tomb', 'gn-changnyeong-h4': 'tomb', 'gn-changnyeong-h5': 'tomb', 'gn-gosung-h4': 'tomb',
+  'gn-jinju-h5': 'nature', 'gn-tongyeong-h6': 'nature', 'gn-uiryeong-h4': 'nature', 'gn-haman-h4': 'nature', 'gn-hamyang-h4': 'nature', 'gn-hamyang-h6': 'nature',
+  'gn-namhae-h6': 'defense', 'gn-hadong-h4': 'defense', 'gn-namhae-h5': 'nature', 'gn-hadong-h5': 'nature', 'gn-sancheong-h4': 'buddhist', 'gn-sancheong-h5': 'tomb', 'gn-sancheong-h6': 'building',
   'gn-changwon-h1': 'building', 'gn-changwon-h3': 'nature', 'gn-jinju-h1': 'nature', 'gn-jinju-h2': 'buddhist', 'gn-jinju-h3': 'buddhist', 'gn-sacheon-h2': 'nature', 'gn-namhae-h3': 'building', 'gn-hadong-h2': 'defense', 'gn-hadong-h3': 'nature',
 };
 

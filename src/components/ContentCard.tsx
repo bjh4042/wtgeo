@@ -93,6 +93,7 @@ const ContentCard = ({ content, onClose, isFavorite, onToggleFavorite }: Content
       </div>
 
       {content.cityId && <p className="mb-1 text-sm font-bold text-primary">📍 {cityName(content.cityId)}</p>}
+      {content.subtitle && <p className="mb-1 text-sm font-bold text-foreground">{content.subtitle}</p>}
       <p className="text-sm text-muted-foreground mb-3 leading-relaxed">
         <GlossaryText text={content.description} />
       </p>
