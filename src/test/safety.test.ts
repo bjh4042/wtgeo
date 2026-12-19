@@ -12,7 +12,7 @@ import { clearDeviceData } from "@/lib/studentStore";
 import { newerVersion } from "@/data/changelog";
 import { schools } from "@/data/schools";
 import { places } from "@/data/places";
-import { CSP } from "../../csp";
+import { buildCsp } from "../../csp";
 
 // 모두 지어낸 값이다. 실제 비밀번호나 연락처를 쓰지 않는다.
 const FAKE_PASSWORD = "synthetic-password";
@@ -94,9 +94,17 @@ it("앱 자료에 http 주소가 없다", () => {
 });
 
 it("CSP 는 인라인 스크립트와 eval 을 허용하지 않는다", () => {
+  const CSP = buildCsp();
   const script = CSP.split("; ").find((d) => d.startsWith("script-src"))!;
   expect(script).not.toMatch(/unsafe|\*(\s|$)|https:(\s|$)/);
   expect(CSP).toContain("object-src 'none'");
+});
+
+it("CSP 가 배포본과 저장소의 DB 주소를 모두 허용한다", () => {
+  const connect = (url?: string) => buildCsp(url).split("; ").find((d) => d.startsWith("connect-src"))!.split(" ");
+  // 배포본은 *.lovable.cloud 로 접속한다. 빠지면 DB 자료가 하나도 나오지 않는다.
+  for (const h of ["*.supabase.co", "*.lovable.cloud"]) expect(connect()).toEqual(expect.arrayContaining([`https://${h}`, `wss://${h}`]));
+  expect(connect("https://db.example.com")).toContain("https://db.example.com");
 });
 
 it("이 기기에 남은 앱 기록만 모두 지운다", () => {

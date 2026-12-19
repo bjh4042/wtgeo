@@ -9,18 +9,27 @@
 // 앞에 https:// 를 붙이지 않으면 https 배포본에서는 https 만, http://localhost 미리보기에서는 http 도 허용된다.
 const KAKAO = '*.kakao.com *.daumcdn.net *.kakaocdn.net';
 
-export const CSP = [
-  "default-src 'self'",
-  `script-src 'self' ${KAKAO}`,
-  "style-src 'self' 'unsafe-inline'",
-  "font-src 'self' data:",
-  // 관리자가 여러 기관의 사진 주소를 넣을 수 있어 https 사진은 모두 허용한다.
-  `img-src 'self' data: blob: https: ${KAKAO}`,
-  // docs.google.com·googleusercontent.com 은 관리자 구글 시트 불러오기, project-osrm.org 는 길 그리기.
-  `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://router.project-osrm.org https://docs.google.com https://*.googleusercontent.com ${KAKAO}`,
-  "worker-src 'self' blob:",
-  "frame-src 'none'",
-  "object-src 'none'",
-  "base-uri 'self'",
-  "form-action 'self'",
-].join('; ');
+/** 앱이 쓰는 DB 주소. Lovable 은 배포할 때 .env 와 다른 주소(*.lovable.cloud)를 넣으므로 둘 다 허용한다. */
+const BACKEND_HOSTS = ['*.supabase.co', '*.lovable.cloud'];
+
+/** backendUrl: 빌드에 실제로 들어간 VITE_SUPABASE_URL. 목록에 없는 주소로 바뀌어도 막히지 않게 함께 허용한다. */
+export const buildCsp = (backendUrl?: string) => {
+  const hosts = new Set(BACKEND_HOSTS);
+  if (backendUrl) hosts.add(new URL(backendUrl).host);
+  const backend = [...hosts].flatMap((h) => [`https://${h}`, `wss://${h}`]).join(' ');
+  return [
+    "default-src 'self'",
+    `script-src 'self' ${KAKAO}`,
+    "style-src 'self' 'unsafe-inline'",
+    "font-src 'self' data:",
+    // 관리자가 여러 기관의 사진 주소를 넣을 수 있어 https 사진은 모두 허용한다.
+    `img-src 'self' data: blob: https: ${KAKAO}`,
+    // docs.google.com·googleusercontent.com 은 관리자 구글 시트 불러오기, project-osrm.org 는 길 그리기.
+    `connect-src 'self' ${backend} https://router.project-osrm.org https://docs.google.com https://*.googleusercontent.com ${KAKAO}`,
+    "worker-src 'self' blob:",
+    "frame-src 'none'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+  ].join('; ');
+};
