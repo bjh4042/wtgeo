@@ -8,6 +8,7 @@ import { chatbotQA4 } from "@/data/chatbotQA4";
 import { chatbotQAFun } from "@/data/chatbotQAFun";
 import { verifiedSchoolQA, getSchoolFacts } from "@/data/schoolQA";
 import { geojePopulation, gyeongnamPopulation } from "@/data/populationQA";
+import { CITY_STATS, CITY_STATS_DATE, UNIT_STATS_DATE } from "@/data/gyeongnamStats";
 
 // Build a compact knowledge base string from local merged data.
 // Keep it small: name + category + address + description (trimmed).
@@ -96,6 +97,12 @@ function buildGrade4Context(): string {
     (q) => `- [${q.category}] Q: ${q.question} → A: ${q.answer.replace(/\s+/g, " ")}`,
   );
 
+  const unitLines = cities
+    .filter((c) => CITY_STATS[c.id])
+    .map((c) => `- ${c.name}: ${CITY_STATS[c.id].units
+      .map((u) => `${u.gu ? `${u.gu} ` : ""}${u.name} ${u.population.toLocaleString("ko-KR")}명`)
+      .join(", ")}`);
+
   const gnPopLines = gyeongnamPopulation.map(
     (p) =>
       `- [인구/경상남도] ${p.region}(${p.type}): ${p.population} · ${p.base_date} · 시·군청 주소: ${p.office_address} — ${p.description}`,
@@ -105,8 +112,11 @@ function buildGrade4Context(): string {
     "## 경상남도 18개 시·군",
     ...cityLines,
     "",
-    "## 경상남도 시·군별 인구 및 시청/군청 주소 (2026년 6월 말 기준)",
+    `## 경상남도 시·군별 인구 및 시청/군청 주소 (${CITY_STATS_DATE} 기준)`,
     ...gnPopLines,
+    "",
+    `## 경상남도 시·군별 읍·면·동과 인구 (${UNIT_STATS_DATE} 기준, 전체 21읍 175면 109동)`,
+    ...unitLines,
     "",
     "## 거제시 4학년 심화 Q&A (공공기관·주민참여·역사·자연·산업 등)",
     ...g4qaLines,

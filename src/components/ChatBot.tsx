@@ -7,10 +7,11 @@ import { findSchoolInfo, getSchoolFacts } from "@/data/schoolQA";
 import {
   findGeojePopulation,
   findGyeongnamPopulation,
-  hasPopulationIntent, isPopulationRankingQuestion,
+  hasPopulationIntent, isPopulationRankingQuestion, findGyeongnamUnits,
   getGeojeRegionNames,
   getGyeongnamRegionNames,
 } from "@/data/populationQA";
+import { UNIT_STATS_DATE } from "@/data/gyeongnamStats";
 
 interface ChatBotProps {
   grade: 3 | 4;
@@ -106,6 +107,26 @@ const ChatBot = ({ grade }: ChatBotProps) => {
     }
 
     // 인구 직답: "인구/몇 명/사람" + 지역명 매칭 시 즉시 응답
+    const units = grade === 4 ? findGyeongnamUnits(q) : [];
+    if (units.length > 0) {
+      const lines = units.map(
+        ({ city, unit }) => `- **${city} ${unit.gu ? `${unit.gu} ` : ""}${unit.name}**: ${unit.population.toLocaleString("ko-KR")}명 (면적 ${unit.area}km²)`,
+      );
+      const intro = units.length > 1 ? "📊 이름이 같거나 함께 물어본 곳을 모두 알려 줄게!" : "📊 인구를 알려 줄게!";
+      setMessages([
+        ...next,
+        {
+          role: "assistant",
+          content: `${intro}\n\n${lines.join("\n")}\n\n${UNIT_STATS_DATE} 기준이야.`,
+          followups: [
+            `${units[0].city} 인구 알려줘`,
+            `${units[0].city}의 대표 관광지는 뭐야?`,
+            `${units[0].city}의 특산물이 뭐야?`,
+          ],
+        },
+      ]);
+      return;
+    }
     const gnPop = grade === 4 ? findGyeongnamPopulation(q) : null;
     if (gnPop) {
       const answer =

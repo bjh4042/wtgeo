@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { escapeHtml } from '@/lib/safeHtml';
 import { safeUrl } from '@/lib/adminValidation';
+import { CityComparison, CityFacts, CityUnits } from './GyeongnamStatsSection';
 import { getGyeongnamCities, loadGyeongnamEditsFromCloud, loadDetailedBoundaries, isGyeongnamEditsLoaded, GyeongnamCity, GYEONGNAM_UPDATED_EVENT } from '@/data/gyeongnam';
 import { X, MapPin, Users, Ruler, Star, ExternalLink, ArrowLeft, ZoomIn, Trees, Factory, PartyPopper } from 'lucide-react';
 
@@ -11,8 +12,11 @@ interface GyeongnamExplorerProps {
 const KAKAO_API_KEY = 'e59d21f6d3e29ccff958317c0b44fcbb';
 
 const GyeongnamExplorer = ({ onClose }: GyeongnamExplorerProps) => {
-  const [selectedCity, setSelectedCity] = useState<GyeongnamCity | null>(null);
+  const [selectedCityId, setSelectedCityId] = useState<string | null>(null);
   const [cities, setCities] = useState<GyeongnamCity[]>(getGyeongnamCities());
+  // id 로만 기억하고 내용은 항상 최신 목록에서 찾는다. (불러오기 전에 눌러도 나중에 받은 자료가 반영되도록)
+  const selectedCity = cities.find(c => c.id === selectedCityId) ?? null;
+  const setSelectedCity = (city: GyeongnamCity | null) => setSelectedCityId(city?.id ?? null);
   const [loaded, setLoaded] = useState(isGyeongnamEditsLoaded());
   const [zoomImage, setZoomImage] = useState<{ url: string; alt: string } | null>(null);
   const mapRef = useRef<HTMLDivElement>(null);
@@ -125,7 +129,7 @@ const GyeongnamExplorer = ({ onClose }: GyeongnamExplorerProps) => {
         {!selectedCity ? (
           /* City Grid */
           <div className="p-3 md:p-4 overflow-auto flex-1">
-            <p className="text-xs md:text-sm text-muted-foreground mb-3">경상남도와 18개 시·군을 선택하여 지명 유래, 마스코트, 인구 등을 알아보세요!</p>
+            <p className="text-xs md:text-sm text-muted-foreground mb-3">경상남도와 18개 시·군을 선택하여 지명 유래, 마스코트, 인구, 읍·면·동을 알아보세요!</p>
             <div className="grid grid-cols-3 gap-1.5 md:gap-2">
               {cities.map(city => (
                 <button
@@ -161,7 +165,7 @@ const GyeongnamExplorer = ({ onClose }: GyeongnamExplorerProps) => {
           </div>
         ) : (
           /* City Detail */
-          <div className="overflow-auto flex-1">
+          <div key={selectedCity.id} className="overflow-auto flex-1">
             <div className="p-3 md:p-4 space-y-3">
               {/* City Header */}
               <div className="flex items-center gap-3">
@@ -213,7 +217,7 @@ const GyeongnamExplorer = ({ onClose }: GyeongnamExplorerProps) => {
                 <div className="bg-muted/50 rounded-xl p-2.5 text-center flex flex-col items-center justify-center">
                   <Ruler size={14} className="text-primary mx-auto mb-0.5" />
                   <p className="text-[10px] text-muted-foreground">면적</p>
-                  <p className="text-xs font-bold text-foreground">{selectedCity.area} km²</p>
+                  <p className="text-xs font-bold text-foreground">{selectedCity.area.toLocaleString()} km²</p>
                 </div>
                 <div className="bg-muted/50 rounded-xl p-2.5 text-center flex flex-col items-center justify-center">
                   {selectedCity.mascotImageUrl ? (
@@ -246,6 +250,8 @@ const GyeongnamExplorer = ({ onClose }: GyeongnamExplorerProps) => {
                   <p className="text-xs font-bold text-foreground">{selectedCity.mascot}</p>
                 </div>
               </div>
+
+              <CityFacts city={selectedCity} cities={cities} />
 
               {/* Name Origin */}
               <div className="bg-primary/5 border border-primary/20 rounded-xl p-3">
@@ -301,6 +307,10 @@ const GyeongnamExplorer = ({ onClose }: GyeongnamExplorerProps) => {
                   )}
                 </div>
               )}
+
+              {selectedCity.id === 'gyeongnam'
+                ? <CityComparison cities={cities} onSelect={setSelectedCity} />
+                : <CityUnits key={selectedCity.id} city={selectedCity} />}
 
               <div ref={mapRef} className="w-full h-64 md:h-80 lg:h-96 rounded-xl border overflow-hidden" />
             </div>
