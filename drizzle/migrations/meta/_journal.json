@@ -8,6 +8,13 @@
       "when": 1797687590171,
       "tag": "0000_restrict_public_quiz_question_reads",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797687779223,
+      "tag": "0001_restrict_selected_public_data_exposure",
+      "breakpoints": true
     }
   ]
 }

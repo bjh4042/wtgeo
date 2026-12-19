@@ -132,7 +132,8 @@ export async function loadAllDataFromCloud(): Promise<void> {
       supabase.from('custom_places').select('*'),
       supabase.from('content_edits').select('*'),
       supabase.from('custom_content').select('*'),
-      supabase.from('school_edits').select('*'),
+      // 일반 사용자에게는 학교 전화번호를 제외한 공개 항목만 요청한다.
+      supabase.from('school_edits').select('school_index, name, address, lat, lng, district, website, created_at, updated_at'),
       supabase.from('site_settings').select('*'),
     ]);
 
